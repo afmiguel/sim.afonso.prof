@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador ADC SAR — Aproximações Sucessivas</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: sans-serif;
+  background-color: #f0f2f5;
+  color: #333;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 15px;
+  padding-top: 40px;
+  padding-bottom: 60px;
+  min-width: 860px;
+}
+
+h1 { color: #333; margin-bottom: 6px; text-align: center; font-size: 1.4em; }
+.subtitle { font-size: 0.9em; color: #666; margin-bottom: 18px; text-align: center; }
+
+/* ── Container principal ── */
+.sim-wrap {
+  width: 100%; max-width: 1020px;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── Linha de controles ── */
+.controls-wrap {
+  background: #f9f9f9;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.controls-params {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.controls-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e0e0e0;
+  flex-wrap: wrap;
+}
+.actions-label {
+  font-size: 0.75em; color: #888; text-transform: uppercase;
+  letter-spacing: 0.06em; white-space: nowrap;
+}
+.btn-sep { width: 1px; height: 28px; background: #dee2e6; flex-shrink: 0; margin: 0 2px; }
+.ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+.ctrl-group label { font-size: 0.78em; color: #555; text-transform: uppercase; letter-spacing: 0.05em; }
+.ctrl-group input[type=range] { width: 200px; cursor: pointer; }
+.ctrl-group select {
+  padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px;
+  font-size: 0.95em; background: #fff;
+}
+.vin-display {
+  font-family: monospace; font-size: 1.5em; font-weight: bold;
+  color: #007bff; min-width: 68px;
+}
+.btn {
+  padding: 8px 16px; border: none; border-radius: 4px;
+  font-size: 0.88em; font-weight: bold; cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(0.97); }
+.btn-start { background: #28a745; color: #fff; }
+.btn-start:hover { background: #218838; }
+.btn-start:disabled { background: #aaa; cursor: default; }
+.btn-reset { background: #6c757d; color: #fff; }
+.btn-reset:hover { background: #545b62; }
+
+
+/* ── Área principal: blocos + gráfico ── */
+.main-area {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Diagrama de blocos ── */
+.blocks-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  justify-content: center;
+  position: relative;
+}
+
+/* Seta / conector entre blocos */
+.arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  flex-shrink: 0;
+  position: relative;
+  gap: 3px;
+}
+.arrow-line {
+  width: 100%; height: 2px;
+  background: #adb5bd;
+  position: relative;
+  flex-shrink: 0;
+}
+.arrow-line::after {
+  content: '';
+  position: absolute; right: -1px; top: 50%;
+  transform: translateY(-50%);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid #adb5bd;
+}
+.arrow-label {
+  font-size: 0.62em; color: #adb5bd;
+  white-space: normal; text-align: center;
+  line-height: 1.2; max-width: 62px;
+}
+
+/* Arrow para cima (DAC → Comparador) */
+.arrow-up {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  width: 2px; background: #adb5bd; position: relative;
+}
+.arrow-up::after {
+  content: '';
+  position: absolute; top: -1px; left: 50%;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 8px solid #adb5bd;
+}
+
+/* Bloco base */
+.block {
+  border: 2px solid #adb5bd;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: #f9f9f9;
+  transition: border-color 0.3s, background-color 0.3s, box-shadow 0.3s;
+  min-width: 110px;
+  min-height: 80px;
+  justify-content: center;
+  position: relative;
+}
+.block.active {
+  border-color: #007bff;
+  background: #e8f4ff;
+  box-shadow: 0 0 0 3px rgba(0,123,255,0.18);
+}
+.block.active-green {
+  border-color: #28a745;
+  background: #eafaf1;
+  box-shadow: 0 0 0 3px rgba(40,167,69,0.18);
+}
+.block.active-orange {
+  border-color: #fd7e14;
+  background: #fff3e0;
+  box-shadow: 0 0 0 3px rgba(253,126,20,0.18);
+}
+.block-title {
+  font-size: 0.72em; font-weight: bold; color: #555;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  text-align: center;
+}
+.block-value {
+  font-family: monospace; font-size: 1.15em; font-weight: bold;
+  color: #333; text-align: center; min-height: 1.3em;
+}
+.block-sub {
+  font-size: 0.68em; color: #888; text-align: center;
+}
+
+/* Bloco Vin especial */
+#block-vin { border-color: #28a745; background: #f0fff4; min-width: 90px; }
+#block-vin .block-value { color: #28a745; font-size: 1.3em; }
+
+/* Bloco SAR especial — maior, mostra registro de bits */
+#block-sar { min-width: 140px; min-height: 100px; }
+.sar-bits {
+  display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; justify-content: center;
+}
+.sar-bit {
+  width: 22px; height: 22px;
+  border: 1px solid #ccc; border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: monospace; font-size: 0.85em; font-weight: bold;
+  background: #fff; color: #333;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+.sar-bit.b1 { background: #28a745; color: #fff; border-color: #28a745; }
+.sar-bit.b0 { background: #dc3545; color: #fff; border-color: #dc3545; }
+.sar-bit.testing { background: #fff3cd; color: #856404; border-color: #ffc107; }
+
+/* Bloco Comparador */
+#block-comp { min-width: 100px; }
+.comp-result {
+  font-size: 1.4em; font-weight: bold;
+  transition: color 0.3s;
+}
+.comp-gt { color: #28a745; }
+.comp-lt { color: #dc3545; }
+
+/* Bloco DAC */
+#block-dac { min-width: 110px; }
+
+/* Bloco S&H */
+#block-sh { min-width: 100px; }
+
+/* ── Coluna vertical DAC→Comparador ── */
+.vert-bus {
+  position: absolute;
+  left: 50%; bottom: -18px;
+  width: 2px; height: 18px;
+  background: #adb5bd;
+}
+.vert-bus-top {
+  position: absolute;
+  left: 50%; top: -18px;
+  width: 2px; height: 18px;
+  background: #adb5bd;
+}
+
+/* ── Log de iterações ── */
+.log-panel {
+  background: #f9f9f9; border: 1px solid #ddd;
+  border-radius: 5px; padding: 10px 14px;
+}
+.log-title { font-size: 0.78em; font-weight: bold; color: #555;
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.log-table { width: 100%; border-collapse: collapse; font-family: monospace; font-size: 0.82em; }
+.log-table th { text-align: center; color: #888; font-size: 0.85em; padding: 2px 8px;
+  border-bottom: 1px solid #dee2e6; font-weight: normal; }
+.log-table td { text-align: center; padding: 2px 8px; }
+.log-table tr.log-cur td { background: #fff3cd; font-weight: bold; }
+.log-table tr.log-done-1 td { color: #28a745; }
+.log-table tr.log-done-0 td { color: #dc3545; }
+.log-bit-1 { color: #28a745; }
+.log-bit-0 { color: #dc3545; }
+
+/* ── Gráfico de convergência ── */
+.chart-wrap {
+  background: #f9f9f9; border: 1px solid #ddd;
+  border-radius: 5px; padding: 12px 14px 8px;
+}
+.chart-title { font-size: 0.78em; font-weight: bold; color: #555;
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+#conv-canvas { display: block; width: 100%; border-radius: 3px; }
+
+/* ── Status ── */
+#status-bar {
+  text-align: center; font-size: 0.9em; color: #555;
+  font-style: italic; min-height: 1.3em;
+  padding: 4px 0;
+}
+
+/* ── Resultado final ── */
+.result-box {
+  display: none;
+  background: #d4edda; border: 1px solid #c3e6cb;
+  border-radius: 5px; padding: 10px 16px;
+  text-align: center;
+}
+.result-box.show { display: block; }
+.result-box .res-label { font-size: 0.82em; color: #555; }
+.result-box .res-val { font-family: monospace; font-size: 1.5em; font-weight: bold; color: #155724; }
+
+.btn-step  { background: #6f42c1; color: #fff; }
+.btn-step:hover  { background: #5a32a3; }
+.btn-step:disabled { background: #aaa; cursor: default; }
+
+#step-pill {
+  display: none; padding: 3px 10px;
+  background: #ede9fb; border: 1px solid #6f42c1;
+  border-radius: 20px; font-size: 0.8em; color: #6f42c1;
+  font-weight: bold; min-width: 90px; text-align: center;
+}
+
+footer { margin-top: 24px; padding-top: 14px; border-top: 1px solid #ddd;
+  width: 100%; max-width: 1020px; text-align: center; font-size: 0.9em; color: #666; }
+footer a { color: #0056b3; text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<h1>Simulador ADC SAR — Aproximações Sucessivas</h1>
+<p class="subtitle">Conversor Analógico-Digital por Registro de Aproximação Sucessiva (0 a 3 V)</p>
+
+<div class="sim-wrap">
+
+  <!-- CONTROLES -->
+  <div class="controls-wrap">
+    <!-- Linha 1: parâmetros -->
+    <div class="controls-params">
+      <div class="ctrl-group">
+        <label>Tensão de Entrada (Vin)</label>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <input type="range" id="vin-slider" min="0" max="3000" value="1750" step="1">
+          <span class="vin-display" id="vin-disp">1.750 V</span>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <label>Resolução</label>
+        <select id="bits-sel">
+          <option value="4">4 bits</option>
+          <option value="6">6 bits</option>
+          <option value="8" selected>8 bits</option>
+          <option value="10">10 bits</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Velocidade</label>
+        <select id="speed-sel">
+          <option value="0">Passo a passo</option>
+          <option value="900">Devagar</option>
+          <option value="500" selected>Normal</option>
+          <option value="220">Rápido</option>
+          <option value="60">Muito rápido</option>
+        </select>
+      </div>
+    </div>
+    <!-- Linha 2: ações -->
+    <div class="controls-actions">
+      <span class="actions-label">Execução:</span>
+      <button class="btn btn-start" id="btn-start">▶ Iniciar</button>
+      <button class="btn btn-reset" id="btn-reset">↺ Resetar</button>
+      <div class="btn-sep"></div>
+      <button class="btn btn-step" id="btn-step" disabled>⏭ Próximo Passo</button>
+      <span id="step-pill">—</span>
+    </div>
+  </div>
+
+  <!-- DIAGRAMA DE BLOCOS -->
+  <div class="main-area">
+    <div style="position:relative;">
+      <div class="blocks-row" id="blocks-row">
+
+        <!-- Vin -->
+        <div class="block" id="block-vin">
+          <div class="block-title">Entrada<br>Analógica</div>
+          <div class="block-value" id="bv-vin">—</div>
+          <div class="block-sub">Vin</div>
+        </div>
+
+        <div class="arrow"><div class="arrow-line"></div><div class="arrow-label">Sinal analógico</div></div>
+
+        <!-- S&H -->
+        <div class="block" id="block-sh">
+          <div class="block-title">Sample &amp;<br>Hold</div>
+          <div class="block-value" id="bv-sh">—</div>
+          <div class="block-sub">Vs&h</div>
+        </div>
+
+        <div class="arrow"><div class="arrow-line"></div><div class="arrow-label">Tensão amostrada</div></div>
+
+        <!-- Comparador -->
+        <div class="block" id="block-comp">
+          <div class="block-title">Comparador</div>
+          <div class="comp-result" id="bv-comp">—</div>
+          <div class="block-sub" id="comp-sub">Vin vs V<sub>dac</sub></div>
+        </div>
+
+        <div class="arrow"><div class="arrow-line"></div><div class="arrow-label">1 = Vin&gt;Vdac</div></div>
+
+        <!-- SAR -->
+        <div class="block" id="block-sar">
+          <div class="block-title">Controlador SAR</div>
+          <div class="sar-bits" id="sar-bits"></div>
+          <div class="block-sub" id="sar-sub">Registro de aproximação</div>
+        </div>
+
+        <div class="arrow"><div class="arrow-line"></div><div class="arrow-label">Código digital</div></div>
+
+        <!-- DAC -->
+        <div class="block" id="block-dac">
+          <div class="block-title">DAC</div>
+          <div class="block-value" id="bv-dac">—</div>
+          <div class="block-sub">V<sub>dac</sub> (realimentação)</div>
+        </div>
+
+      </div>
+
+      <!-- Seta de retorno DAC → Comparador (visual abaixo dos blocos) -->
+      <div style="display:flex;justify-content:center;margin-top:0;padding: 0 18px;">
+        <svg id="feedback-svg" width="100%" height="38" style="overflow:visible;">
+          <defs>
+            <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#adb5bd"/>
+            </marker>
+            <marker id="arr-active" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#007bff"/>
+            </marker>
+          </defs>
+          <!-- linha de retorno: DAC → baixo → esquerda → Comparador -->
+          <path id="feedback-path"
+            d=""
+            fill="none" stroke="#adb5bd" stroke-width="2"
+            stroke-dasharray="6,4"
+            marker-end="url(#arr)"/>
+          <text id="feedback-label" x="50%" y="30" text-anchor="middle"
+            font-size="10" fill="#adb5bd">V<tspan baseline-shift="sub" font-size="8">dac</tspan> → Comparador</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- LOG DE ITERAÇÕES -->
+    <div class="log-panel">
+      <div class="log-title">Log de Aproximações</div>
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Bit</th>
+            <th>Peso (V)</th>
+            <th>V<sub>dac</sub> candidato</th>
+            <th>V<sub>dac</sub></th>
+            <th>Vin vs V<sub>dac</sub></th>
+            <th>Decisão</th>
+            <th style="text-align:left">Registro SAR</th>
+          </tr>
+        </thead>
+        <tbody id="log-body"></tbody>
+      </table>
+    </div>
+
+    <!-- GRÁFICO -->
+    <div class="chart-wrap">
+      <div class="chart-title">Convergência do V<sub>dac</sub> em direção a Vin</div>
+      <canvas id="conv-canvas" height="180"></canvas>
+    </div>
+
+    <!-- RESULTADO -->
+    <div class="result-box" id="result-box">
+      <div class="res-label">Conversão concluída — Código digital de saída:</div>
+      <div class="res-val" id="result-val">—</div>
+      <div class="res-label" id="result-hex">—</div>
+    </div>
+
+    <div id="status-bar">Configure a tensão de entrada e clique em Iniciar.</div>
+  </div>
+
+</div>
+
+<footer>
+  <p>Desenvolvido por prof. Afonso Miguel — <a href="https://www.youtube.com/@afmiguel" target="_blank">Canal YouTube</a></p>
+</footer>
+
+<script>
+// ── Constantes ──
+const V_REF = 3.0;
+const CANVAS_H = 180;
+
+// ── Estado ──
+let bits = 8;
+let vinMv = 1750;
+let sarReg = [];
+let step = -1;
+let running = false;
+let manualMode = false;
+let waitingForStep = false;
+let pendingFn = null;
+let timer = null;
+let stepDelay = 500;
+let dacHistory = [];
+let candidateHistory = [];  // valor candidato (bit testado=1) antes da decisão
+let vinSampled = 0;
+let subPhase = 0;
+
+
+// ── Elementos ──
+const vinSlider  = document.getElementById('vin-slider');
+const vinDisp    = document.getElementById('vin-disp');
+const bitsSel    = document.getElementById('bits-sel');
+const speedSel   = document.getElementById('speed-sel');
+const btnStart   = document.getElementById('btn-start');
+const btnStep    = document.getElementById('btn-step');
+const btnReset   = document.getElementById('btn-reset');
+const stepPill   = document.getElementById('step-pill');
+const logBody    = document.getElementById('log-body');
+const statusBar  = document.getElementById('status-bar');
+const resultBox  = document.getElementById('result-box');
+const resultVal  = document.getElementById('result-val');
+const resultHex  = document.getElementById('result-hex');
+const canvas     = document.getElementById('conv-canvas');
+const ctx        = canvas.getContext('2d');
+
+// ── Helpers ──
+
+const blockVin  = document.getElementById('block-vin');
+const blockSh   = document.getElementById('block-sh');
+const blockComp = document.getElementById('block-comp');
+const blockSar  = document.getElementById('block-sar');
+const blockDac  = document.getElementById('block-dac');
+const bvVin     = document.getElementById('bv-vin');
+const bvSh      = document.getElementById('bv-sh');
+const bvComp    = document.getElementById('bv-comp');
+const bvDac     = document.getElementById('bv-dac');
+const sarBitsEl = document.getElementById('sar-bits');
+
+// ── Helpers ──
+function fmtV(v)  { return v.toFixed(4) + ' V'; }
+function fmtV3(v) { return v.toFixed(3) + ' V'; }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+// Nome do bit no registro: B7..B0 para 8 bits (MSB primeiro)
+function bitName(bitIdx) { return 'B' + (bits - 1 - bitIdx); }
+
+function setActive(el, cls) {
+  [blockVin, blockSh, blockComp, blockSar, blockDac].forEach(b =>
+    b.classList.remove('active', 'active-green', 'active-orange'));
+  if (el && cls) el.classList.add(cls);
+}
+function clearActive() { setActive(null, null); }
+
+function setPill(txt) {
+  stepPill.textContent = txt;
+  stepPill.style.display = txt ? 'inline-block' : 'none';
+}
+
+// ── SAR bits display ──
+function renderSarBits() {
+  sarBitsEl.innerHTML = '';
+  for (let i = 0; i < bits; i++) {
+    const d = document.createElement('div');
+    d.className = 'sar-bit';
+    if (i < sarReg.length) {
+      const v = sarReg[i];
+      if (v === 'T') { d.classList.add('testing'); d.textContent = '1'; }
+      else if (v === 1) { d.classList.add('b1'); d.textContent = '1'; }
+      else { d.classList.add('b0'); d.textContent = '0'; }
+    } else { d.textContent = '·'; }
+    sarBitsEl.appendChild(d);
+  }
+}
+
+// ── DAC voltage ──
+function dacVoltage(reg) {
+  let val = 0;
+  for (let i = 0; i < reg.length; i++)
+    if (reg[i] === 1) val += V_REF / Math.pow(2, i + 1);
+  return val;
+}
+function dacVoltageCandidate(reg, testBit) {
+  return dacVoltage(reg) + V_REF / Math.pow(2, testBit + 1);
+}
+
+// ── Schedule: auto ou manual ──
+function schedule(fn, delay) {
+  if (manualMode) {
+    waitingForStep = true;
+    pendingFn = fn;
+    btnStep.disabled = false;
+  } else {
+    timer = setTimeout(fn, delay);
+  }
+}
+
+// ── Draw convergence chart ──
+function chartYMax() {
+  // Calcula teto da escala: Vin (ou slider) + margem de ~25%, arredondado para valor "limpo"
+  const ref = vinSampled > 0 ? vinSampled : (vinMv / 1000);
+  const raw = ref * 1.28 + 0.15;           // margem generosa acima de Vin
+  // arredonda para múltiplo "limpo" de 0.25 ou 0.5
+  const step = raw <= 1.5 ? 0.25 : 0.5;
+  return Math.min(Math.ceil(raw / step) * step, V_REF);
+}
+
+function drawChart() {
+  const W = canvas.offsetWidth || 800;
+  canvas.width = W; canvas.height = CANVAS_H;
+  ctx.clearRect(0, 0, W, CANVAS_H);
+  const PAD_L=52, PAD_R=16, PAD_T=14, PAD_B=28;
+  const CW=W-PAD_L-PAD_R, CH=CANVAS_H-PAD_T-PAD_B;
+
+  const yMax = chartYMax();   // teto dinâmico
+  const yMin = 0;
+  const ySpan = yMax - yMin;
+  // mapeia tensão → pixel Y
+  const yPx = v => PAD_T + CH - (clamp(v, yMin, yMax) - yMin) / ySpan * CH;
+
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,CANVAS_H);
+
+  // Grid horizontal — 5 divisões limpas
+  const nDiv = 5;
+  ctx.strokeStyle='#e9ecef'; ctx.lineWidth=1;
+  for (let i=0; i<=nDiv; i++) {
+    const v = yMin + (ySpan * i / nDiv);
+    const y = yPx(v);
+    ctx.beginPath(); ctx.moveTo(PAD_L,y); ctx.lineTo(PAD_L+CW,y); ctx.stroke();
+    ctx.fillStyle='#adb5bd'; ctx.font='10px monospace'; ctx.textAlign='right';
+    ctx.fillText(v.toFixed(2)+'V', PAD_L-4, y+4);
+  }
+
+  // Grid vertical / labels de bits
+  for (let i=0; i<=bits; i++) {
+    const x=PAD_L+(i/bits)*CW;
+    ctx.fillStyle='#e9ecef'; ctx.strokeStyle='#e9ecef'; ctx.lineWidth=1;
+    if (i > 0) { ctx.beginPath(); ctx.moveTo(x,PAD_T); ctx.lineTo(x,PAD_T+CH); ctx.stroke(); }
+    ctx.fillStyle='#adb5bd'; ctx.font='10px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(i < bits ? 'B'+(bits-1-i) : '', x, CANVAS_H-6);
+  }
+
+  // Linha de Vin
+  const vRef = vinSampled > 0 ? vinSampled : (vinMv / 1000);
+  if (vRef > 0) {
+    const vy = yPx(vRef);
+    ctx.strokeStyle='#28a745'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(PAD_L,vy); ctx.lineTo(PAD_L+CW,vy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#28a745'; ctx.font='bold 10px sans-serif'; ctx.textAlign='left';
+    ctx.fillText('Vin = '+fmtV3(vRef), PAD_L+4, vy-5);
+  }
+
+  // Candidatos laranja (valor testado antes da decisão)
+  candidateHistory.forEach(pt => {
+    const xDecided = PAD_L + (pt.idx / bits) * CW;
+    // base: Vdac confirmado antes deste bit (dacHistory[pt.idx-1] ou 0)
+    const vBase = pt.idx > 0 && dacHistory[pt.idx - 1] !== undefined
+      ? dacHistory[pt.idx - 1].v : 0;
+    const xBase = pt.idx > 0 ? PAD_L + ((pt.idx - 1) / bits) * CW : PAD_L;
+    const yBase = yPx(vBase);
+    const yCand = yPx(pt.v);
+    // linha vertical laranja do valor base até o candidato
+    ctx.strokeStyle = '#fd7e14'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(xDecided, yBase); ctx.lineTo(xDecided, yCand); ctx.stroke();
+    ctx.setLineDash([]);
+    // ponto laranja
+    ctx.beginPath(); ctx.arc(xDecided, yCand, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#fd7e14'; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    // label candidato
+    ctx.fillStyle = '#fd7e14'; ctx.font = '9px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(pt.v.toFixed(3), xDecided, yCand - 9);
+  });
+
+  // Escada do DAC
+  if (dacHistory.length >= 1) {
+    ctx.strokeStyle='#007bff'; ctx.lineWidth=2.5; ctx.setLineDash([]);
+    ctx.beginPath();
+    dacHistory.forEach((pt, idx) => {
+      const x = PAD_L+(idx/bits)*CW;
+      const y = yPx(pt.v);
+      if (idx===0) ctx.moveTo(x, y);
+      else {
+        ctx.lineTo(x, yPx(dacHistory[idx-1].v));
+        ctx.lineTo(x, y);
+      }
+    });
+    ctx.stroke();
+    dacHistory.forEach((pt, idx) => {
+      const x = PAD_L+(idx/bits)*CW;
+      const y = yPx(pt.v);
+      ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI*2);
+      ctx.fillStyle = pt.decision===1 ? '#28a745' : '#dc3545'; ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+      // label do valor Vdac em cada ponto
+      ctx.fillStyle='#555'; ctx.font='9px monospace'; ctx.textAlign='center';
+      ctx.fillText(pt.v.toFixed(3), x, y - 9);
+    });
+  }
+
+  // Eixos
+  ctx.strokeStyle='#6c757d'; ctx.lineWidth=1.5; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(PAD_L,PAD_T); ctx.lineTo(PAD_L,PAD_T+CH+2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(PAD_L-2,PAD_T+CH); ctx.lineTo(PAD_L+CW,PAD_T+CH); ctx.stroke();
+
+  // Indicador do teto da escala
+  ctx.fillStyle='#adb5bd'; ctx.font='9px monospace'; ctx.textAlign='left';
+  ctx.fillText('↑ '+yMax.toFixed(2)+'V', PAD_L+2, PAD_T+10);
+}
+
+// ── Log row ──
+function addLogRow(bitIdx, weight, candidate, vinV, decision, regSnapshot) {
+  const tr = document.createElement('tr');
+  tr.className = decision===1 ? 'log-done-1' : 'log-done-0';
+  const regStr = regSnapshot.map(b => {
+    if (b==='T') return '<span style="color:#856404;font-weight:bold">1</span>';
+    if (b===1)   return '<span class="log-bit-1">1</span>';
+    if (b===0)   return '<span class="log-bit-0">0</span>';
+    return '<span style="color:#ccc">·</span>';
+  }).join(' ');
+  const compStr = vinV > candidate
+    ? '<span class="log-bit-1">Vin &gt; Vdac → 1</span>'
+    : '<span class="log-bit-0">Vin ≤ Vdac → 0</span>';
+  tr.innerHTML = `
+    <td>${bitName(bitIdx)} (passo ${bitIdx+1}/${bits})</td>
+    <td>${weight.toFixed(4)} V</td>
+    <td>${candidate.toFixed(4)} V</td>
+    <td>${candidate.toFixed(4)} V</td>
+    <td>${compStr}</td>
+    <td>${decision===1?'<span class="log-bit-1">KEEP (1)</span>':'<span class="log-bit-0">CLEAR (0)</span>'}</td>
+    <td style="font-family:monospace;letter-spacing:2px;text-align:left;">${regStr}</td>`;
+  logBody.appendChild(tr);
+  tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// ── Reset ──
+function doReset() {
+  clearTimeout(timer);
+  running = false; waitingForStep = false; pendingFn = null;
+  step = -1; subPhase = 0;
+  sarReg = []; dacHistory = []; candidateHistory = []; vinSampled = 0;
+  logBody.innerHTML = '';
+  resultBox.classList.remove('show');
+  btnStart.disabled = false;
+  btnStart.textContent = '▶ Iniciar';
+  btnStep.disabled = true;
+  speedSel.style.borderColor = manualMode ? '#6f42c1' : '';
+  speedSel.style.color       = manualMode ? '#6f42c1' : '';
+  speedSel.style.fontWeight  = manualMode ? 'bold'    : '';
+  setPill('');
+  clearActive();
+  bvVin.textContent = (vinMv/1000).toFixed(3)+' V';
+  bvSh.textContent = '—'; bvComp.textContent = '—';
+  bvComp.className = 'comp-result'; bvDac.textContent = '—';
+  statusBar.textContent = 'Configure a tensão de entrada e clique em Iniciar.';
+  renderSarBits(); drawChart();
+}
+
+// ── Finish conversion ──
+function finishConversion() {
+  running = false;
+  btnStart.disabled = false;
+  btnStart.textContent = '▶ Iniciar';
+  btnStep.disabled = true;
+  setPill('Concluído ✔');
+  clearActive();
+  const vinV = vinSampled;
+  const finalCode = sarReg.join('');
+  const finalDec  = parseInt(finalCode, 2);
+  const finalHex  = finalDec.toString(16).toUpperCase().padStart(Math.ceil(bits/4),'0');
+  const finalV    = dacVoltage(sarReg);
+  resultVal.textContent = finalCode + '  (dec: ' + finalDec + ')';
+  resultHex.textContent = 'Hex: 0x'+finalHex+'   |   V_dac final: '+fmtV(finalV)+'   |   Erro: '+((vinV-finalV)*1000).toFixed(2)+' mV';
+  resultBox.classList.add('show');
+  statusBar.textContent = '✔ Conversão concluída em '+bits+' ciclos. Código: '+finalCode+' (0x'+finalHex+')';
+}
+
+// ── Core step machine ──
+// Each call to runStep executes exactly ONE sub-phase, then either
+// schedules the next (auto) or waits for a click (manual).
+function runStep() {
+  if (!running) return;
+  waitingForStep = false;
+  pendingFn = null;
+  const vinV = vinSampled;
+
+  // ── Sub-fase -1: Sample & Hold ──
+  if (step === -1) {
+    setActive(blockSh, 'active-green');
+    vinSampled = vinMv / 1000;
+    bvSh.textContent = fmtV3(vinSampled);
+    bvVin.textContent = fmtV3(vinSampled);
+    statusBar.textContent = '① Sample & Hold — amostrando Vin = ' + fmtV3(vinSampled) + '. O capacitor congela o valor.';
+    setPill('S&H');
+    step = 0; subPhase = 0;
+    schedule(runStep, stepDelay);
+    return;
+  }
+
+  // ── Conversão concluída ──
+  if (step >= bits) { finishConversion(); return; }
+
+  const bitIdx = step;
+  const weight = V_REF / Math.pow(2, bitIdx + 1);
+  const candidate = dacVoltageCandidate(sarReg.slice(0, bitIdx), bitIdx);
+
+  // ── Sub-fase 0: DAC seta candidato ──
+  if (subPhase === 0) {
+    sarReg = sarReg.slice(0, bitIdx);
+    sarReg.push('T');
+    renderSarBits();
+    bvDac.textContent = fmtV(candidate);
+    candidateHistory.push({ idx: bitIdx, v: candidate });
+    drawChart();
+    setActive(blockDac, 'active');
+    statusBar.textContent = `② ${bitName(bitIdx)} (passo ${bitIdx+1}/${bits}) — SAR testa peso ${fmtV(weight)}. DAC gera V_dac = ${fmtV(candidate)}.`;
+    setPill(`${bitName(bitIdx)} · DAC`);
+    subPhase = 1;
+    schedule(runStep, stepDelay * 0.9);
+    return;
+  }
+
+  // ── Sub-fase 1: Comparador ──
+  if (subPhase === 1) {
+    setActive(blockComp, 'active-orange');
+    const decision = vinV > candidate ? 1 : 0;
+    bvComp.textContent = decision === 1 ? '▲ 1' : '▼ 0';
+    bvComp.className = 'comp-result ' + (decision === 1 ? 'comp-gt' : 'comp-lt');
+    statusBar.textContent = `③ Comparador — Vin (${fmtV3(vinV)}) ${decision===1?'>':'≤'} V_dac (${fmtV(candidate)}) → saída = ${decision}.`;
+    setPill(`${bitName(bitIdx)} · CMP`);
+    subPhase = 2;
+    schedule(runStep, stepDelay * 0.9);
+    return;
+  }
+
+  // ── Sub-fase 2: SAR registra decisão ──
+  if (subPhase === 2) {
+    const decision = vinV > candidate ? 1 : 0;
+    setActive(blockSar, 'active');
+    sarReg[bitIdx] = decision;
+    renderSarBits();
+    const dacAfter = dacVoltage(sarReg);
+    bvDac.textContent = fmtV(dacAfter);
+    dacHistory.push({ v: dacAfter, decision });
+    addLogRow(bitIdx, weight, candidate, vinV, decision, [...sarReg]);
+    drawChart();
+    statusBar.textContent = `④ SAR registra ${bitName(bitIdx)} = ${decision} (${decision===1?'KEEP — Vin > V_dac':'CLEAR — Vin ≤ V_dac'}). V_dac ajustado para ${fmtV(dacAfter)}.`;
+    setPill(`${bitName(bitIdx)} · SAR`);
+    step++;
+    subPhase = 0;
+    schedule(runStep, stepDelay);
+    return;
+  }
+}
+
+// ── Feedback SVG ──
+function drawFeedback() {
+  const svg  = document.getElementById('feedback-svg');
+  const svgR = svg.getBoundingClientRect();
+  const dacCx  = blockDac.getBoundingClientRect().left  + blockDac.offsetWidth/2  - svgR.left;
+  const compCx = blockComp.getBoundingClientRect().left + blockComp.offsetWidth/2 - svgR.left;
+  document.getElementById('feedback-path').setAttribute('d',
+    `M ${dacCx} 4 L ${dacCx} 32 L ${compCx} 32 L ${compCx} 4`);
+  document.getElementById('feedback-label').setAttribute('x', (dacCx+compCx)/2);
+}
+
+// ── Event listeners ──
+vinSlider.addEventListener('input', () => {
+  vinMv = parseInt(vinSlider.value);
+  vinDisp.textContent = (vinMv/1000).toFixed(3)+' V';
+  bvVin.textContent   = (vinMv/1000).toFixed(3)+' V';
+  if (!running) drawChart();
+});
+
+bitsSel.addEventListener('change', () => { bits = parseInt(bitsSel.value); doReset(); });
+
+speedSel.addEventListener('change', () => {
+  const val = parseInt(speedSel.value);
+  manualMode = (val === 0);
+  stepDelay  = manualMode ? 500 : val;
+  // Destaque visual no select para indicar modo ativo
+  speedSel.style.borderColor   = manualMode ? '#6f42c1' : '';
+  speedSel.style.color         = manualMode ? '#6f42c1' : '';
+  speedSel.style.fontWeight    = manualMode ? 'bold'    : '';
+  // Atualiza label do Iniciar se já estiver rodando em modo manual pausado
+  if (running && waitingForStep && pendingFn && !manualMode) {
+    const fn = pendingFn; pendingFn = null;
+    waitingForStep = false;
+    btnStep.disabled = true;
+    timer = setTimeout(fn, stepDelay);
+  }
+});
+
+btnStep.addEventListener('click', () => {
+  if (!waitingForStep || !pendingFn) return;
+  const fn = pendingFn;
+  pendingFn = null;
+  waitingForStep = false;
+  btnStep.disabled = true;
+  fn();
+});
+
+btnStart.addEventListener('click', () => {
+  if (running) return;
+  bits      = parseInt(bitsSel.value);
+  vinMv     = parseInt(vinSlider.value);
+  sarReg = []; dacHistory = []; candidateHistory = []; step = -1; subPhase = 0;
+  logBody.innerHTML = '';
+  resultBox.classList.remove('show');
+  renderSarBits();
+  bvSh.textContent='—'; bvComp.textContent='—';
+  bvComp.className='comp-result'; bvDac.textContent='—';
+  drawChart();
+  running = true;
+  btnStart.disabled = true;
+  btnStart.textContent = manualMode ? '⏸ Aguardando passos…' : '⏳ Convertendo…';
+  if (manualMode) {
+    btnStep.disabled = false;
+    setPill('Clique "Próximo Passo"');
+    statusBar.textContent = 'Modo passo a passo ativo. Clique "⏭ Próximo Passo" para avançar.';
+    waitingForStep = true;
+    pendingFn = runStep;
+  } else {
+    runStep();
+  }
+});
+
+btnReset.addEventListener('click', doReset);
+
+// ── Init ──
+bvVin.textContent = (vinMv/1000).toFixed(3)+' V';
+renderSarBits(); drawChart();
+window.addEventListener('resize', () => { drawFeedback(); drawChart(); });
+requestAnimationFrame(() => { drawFeedback(); drawChart(); });
+</script>
+</body>
+</html>

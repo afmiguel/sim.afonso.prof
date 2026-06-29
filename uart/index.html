@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador UART</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="language-selector">
+        <button id="lang-pt-br" data-lang="pt-br" title="Português Brasileiro">🇧🇷</button>
+        <button id="lang-en-us" data-lang="en-us" title="English (US)">🇺🇸</button>
+    </div>
+
+    <h1 data-i18n-key="pageTitle">Simulador de Comunicação UART</h1>
+
+    <div class="subtitle" data-i18n-key="uartConfig">8 bits - 1 stop bit - sem paridade</div>
+
+    <div class="simulation-area">
+        <div class="device" id="sender">
+            <h2 data-i18n-key="senderTitle">Dispositivo Transmissor</h2>
+            <div class="pin-label">TX</div>
+            <label for="asciiInput" data-i18n-key="transmitLabel">Terminal de Transmissão:</label>
+            <input type="text" id="asciiInput" maxlength="3" placeholder="">
+
+            <label for="binaryPreview" data-i18n-key="binaryLabel">Binário (8 bits/char):</label>
+            <div id="binaryPreview" class="preview-box">---</div>
+
+            <div class="control-buttons">
+                <button id="playButton" title="">▶️</button>
+                <button id="stepButton" title="">⏭️</button>
+            </div>
+
+            <div id="senderState" data-i18n-key-status="stateIdle">Estado: Idle</div>
+        </div>
+
+        <div class="wire-container">
+            <div id="wire">
+                <div id="bitMarker">Idle (1)</div>
+            </div>
+            <div class="ground-wire"></div>
+            <div class="ground-label">GND Comum</div>
+        </div>
+
+        <div class="device" id="receiver">
+            <h2 data-i18n-key="receiverTitle">Dispositivo Receptor</h2>
+            <div class="pin-label">RX</div>
+            <div id="receiverState" data-i18n-key-status="stateIdle">Estado: Idle</div>
+
+            <label id="receivedBitsLabel" data-i18n-key="receivedBitsLabel">Bits Recebidos (atual char):</label>
+            <div id="receivedData" class="preview-box">---</div>
+
+             <label id="interpretedDataLabel" data-i18n-key="interpretedDataLabel">Interpretado (atual char):</label>
+            <div id="interpretedData" class="preview-box">---</div>
+
+            <label id="receiverScreenLabel" data-i18n-key="receiverScreenLabel">Terminal de Recepção:</label>
+            <div id="receiverScreen" class="preview-box screen"></div>
+
+        </div>
+    </div>
+
+    <div id="oscilloscope">
+        <h2 data-i18n-key="oscilloscopeTitle">Visualização (Osciloscópio)</h2>
+        <canvas id="oscilloscopeCanvas" width="1000" height="150">
+            Seu navegador não suporta o elemento Canvas.
+        </canvas>
+    </div>
+
+    <div class="footer">
+      <span data-i18n-key="developedBy">Desenvolvido por Prof. Afonso Miguel</span> - <a href="https://www.youtube.com/@afmiguel" target="_blank" rel="noopener noreferrer" data-i18n-key="youtubeLinkText">Canal YouTube</a>
+      </div>
+
+
+    <script src="script.js"></script>
+</body>
+</html>

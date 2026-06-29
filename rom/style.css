@@ -1,0 +1,145 @@
+/* Estilos gerais */
+body {
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px;
+    padding-top: 60px;
+    background-color: #f0f2f5;
+    min-width: 800px;
+    position: relative;
+    padding-bottom: 100px; /* Espaço para switch e rodapé */
+}
+
+/* Seletor de Idioma */
+#language-selector { position: absolute; top: 10px; right: 15px; display: flex; gap: 10px; background-color: rgba(255, 255, 255, 0.8); padding: 5px 8px; border-radius: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); z-index: 110; /* Acima do painel de programação */}
+.flag { font-size: 1.8em; cursor: pointer; transition: opacity 0.2s, transform 0.2s; opacity: 0.6; }
+.flag.active { opacity: 1.0; transform: scale(1.15); }
+.flag:hover { opacity: 0.9; }
+
+h1 { color: #333; margin-bottom: 15px; text-align: center; }
+
+/* NOVO: Wrapper para conteúdo principal afetado pela energia */
+#main-content {
+    width: 100%;
+    max-width: 950px; /* Largura do container ROM */
+    /* Contém apenas o simulator-container neste caso */
+    transition: opacity 0.3s ease-in-out;
+    margin-bottom: 20px; /* Espaço antes do switch */
+}
+
+/* NOVO: Classe para estado desligado */
+#main-content.power-off {
+    opacity: 0.4;
+    pointer-events: none; /* Desabilita interações DENTRO */
+}
+
+.simulator-container {
+    display: flex;
+    gap: 20px;
+    width: 100%;
+    align-items: flex-start;
+    border: 1px solid #ccc;
+    padding: 15px;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+.panel {
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    background-color: #f9f9f9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Wrapper Central e Botão Programar */
+#center-wrapper { flex: 2.5; display: flex; flex-direction: column; align-items: center; padding: 0; gap: 10px; }
+#center-area { border: none; background-color: transparent; padding: 0; width: auto; align-self: center; }
+#quickProgramBtn { background: none; border: none; padding: 5px; cursor: pointer; color: #6c757d; transition: color 0.2s; align-self: flex-start; margin-left: 10px; }
+#quickProgramBtn:hover { color: #007bff; }
+#quickProgramBtn svg { display: block; }
+
+/* Grid e Seleção de Endereço */
+#address-selection-area { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 15px; padding: 10px; background-color: #f1f3f5; border-radius: 5px; border: 1px solid #dee2e6; width: auto; }
+#address-selection-area label { font-weight: bold; font-size: 1em; color: #333; margin-bottom: 0; }
+#addressSelector { display: inline-block; padding: 8px; width: auto; min-width: 150px; border-radius: 4px; border: 1px solid #ccc; font-size: 1em; vertical-align: middle; cursor: pointer; }
+#memory-grid { display: flex; flex-direction: column; gap: 5px; border: 1px solid #ccc; padding: 10px; border-radius: 5px; background-color: #fff; width: auto; align-self: center; }
+.memory-row { display: flex; align-items: center; gap: 8px; border: 1px solid #eee; padding: 5px 10px; border-radius: 4px; background-color: #fff; transition: background-color 0.3s ease-in-out; }
+.memory-row.selected-word { background-color: #fff3cd; border-color: #ffeeba; }
+.row-address-label { font-family: monospace; font-size: 0.9em; color: #888; width: 20px; text-align: right; }
+.word-capacitors { display: flex; gap: 5px; } /* Nome mantido */
+
+/* Célula ROM/PROM */
+.sram-cell { width: 25px; height: 25px; border: 1px solid #999; background-color: #f0f0f0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: monospace; font-size: 1.1em; font-weight: bold; color: #333; transition: background-color 0.2s, color 0.2s; user-select: none; }
+/* Cores para 0 (programado) e 1 (não programado) */
+.sram-cell.cell-zero { background-color: #e9ecef; color: #495057; border-color: #ced4da; }
+.sram-cell.cell-one { background-color: #fff; color: #000; border-color: #ccc; }
+
+/* Painel Direito */
+#right-panel { flex: 1; min-width: 200px; justify-content: flex-start; }
+#right-panel h2 { margin-top: 0; margin-bottom: 15px; font-size: 1.2em; }
+#readBtn { background-color: #28a745; color: white; padding: 10px 15px; width: 90%; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; transition: background-color 0.2s; }
+#readBtn:hover { background-color: #218838; }
+#readBtn:active { background-color: #1e7e34; }
+.output-area { text-align: center; line-height: 1.5; width: 90%; padding: 10px; border: 1px solid #eee; background-color: #fff; border-radius: 4px; margin-top: 15px; /* Adiciona espaço acima */}
+.output-area span { display: block; }
+#lastReadWordIndicator { font-weight: bold; color: #007bff; font-size: 0.9em; }
+#hexOutput { font-family: monospace; font-size: 1.8em; background-color: #ddeeff; padding: 0px 8px; border-radius: 3px; border: 1px solid #aaa; min-width: 2ch; display: inline-block; text-align: center; vertical-align: middle; font-weight: bold; }
+
+/* Painel de Programação */
+#programmer-panel { width: 90%; max-width: 450px; /* Ajuste conforme necessário */ margin: 20px auto; padding: 20px; border: 1px solid #adb5bd; border-radius: 8px; background-color: #e9ecef; display: none; /* Começa oculto */ flex-direction: column; align-items: center; gap: 15px; position: fixed; /* Flutuante */ top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100; box-shadow: 0 5px 15px rgba(0,0,0,0.2); transition: opacity 0.3s, visibility 0.3s; /* Transição suave */}
+#programmer-panel.visible { display: flex; }
+#programmer-panel h3 { margin-top: 0; margin-bottom: 10px; color: #343a40; }
+#programmer-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 15px; width: 95%; max-width: 360px; justify-items: center; }
+.programmer-input-group { display: flex; align-items: center; gap: 5px; width: max-content; }
+.programmer-input-label { font-size: 0.9em; font-weight: bold; text-align: right; color: #495057; white-space: nowrap; padding-right: 3px; }
+.programmer-input { width: 60px; font-family: monospace; font-size: 1.1em; text-align: center; padding: 5px; border: 1px solid #ced4da; border-radius: 4px; text-transform: uppercase; box-sizing: border-box; }
+.programmer-input.invalid { border-color: #dc3545 !important; background-color: #f8d7da !important; }
+.programmer-buttons { display: flex; gap: 15px; margin-top: 10px; }
+#programBtn { background-color: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; font-weight: bold; cursor: pointer; transition: background-color 0.2s; }
+#programBtn:hover { background-color: #c82333; }
+#closeProgrammerBtn { background-color: #6c757d; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; transition: background-color 0.2s; }
+#closeProgrammerBtn:hover { background-color: #5a6268; }
+.programmer-status { font-size: 0.9em; color: #dc3545; min-height: 1.2em; margin-top: 5px; font-weight: bold; text-align: center; }
+
+
+/* --- NOVO: Estilos do Interruptor de Energia (Copiados) --- */
+.power-switch-container {
+    margin-top: 20px; /* Ajuste conforme necessário */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 50; /* Abaixo do painel de programação e seletor de idioma */
+}
+#powerSwitch { height: 0; width: 0; visibility: hidden; position: absolute; }
+.power-switch-label { cursor: pointer; display: inline-block; }
+.lever-switch-svg { width: 60px; height: 90px; display: block; transition: filter 0.3s; }
+.lever-switch-svg:hover { filter: brightness(1.1); }
+
+/* Animação da Alavanca */
+#powerSwitch:checked + .power-switch-label #lever-arm { transform: rotate(-40deg); }
+#powerSwitch:checked + .power-switch-label .switch-text.on { display: block; }
+#powerSwitch:checked + .power-switch-label .switch-text.off { display: none; }
+#powerSwitch:not(:checked) + .power-switch-label #lever-arm { transform: rotate(40deg); }
+#powerSwitch:not(:checked) + .power-switch-label .switch-text.on { display: none; }
+#powerSwitch:not(:checked) + .power-switch-label .switch-text.off { display: block; }
+
+/* Garante clique no switch mesmo com overlay no main-content */
+#main-content.power-off + .power-switch-container { /* Seletor irmão adjacente */
+    pointer-events: auto;
+}
+/* --- Fim dos estilos do Interruptor --- */
+
+
+/* Status Principal */
+#status { margin-top: 20px; font-style: italic; color: #555; min-height: 1.2em; text-align: center; width: 100%; max-width: 950px; }
+
+/* Rodapé */
+footer { margin-top: 30px; padding-top: 15px; border-top: 1px solid #ddd; width: 100%; max-width: 1000px; text-align: center; font-size: 0.9em; color: #777; }
+footer a { color: #3498db; text-decoration: none; font-weight: 500; }
+footer a:hover { text-decoration: underline; }

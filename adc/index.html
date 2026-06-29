@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador ADC — Quantização e Codificação</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+body {
+  font-family: sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 15px;
+  padding-top: 50px;
+  padding-bottom: 80px;
+  background-color: #f0f2f5;
+  min-width: 820px;
+  position: relative;
+}
+
+h1 { color: #333; margin-bottom: 15px; text-align: center; font-size: 1.4em; }
+
+/* Container principal — igual ao .simulator-container dos outros sims */
+.simulator-container {
+  display: flex;
+  gap: 20px;
+  width: 100%;
+  max-width: 980px;
+  align-items: flex-start;
+  border: 1px solid #ccc;
+  padding: 15px;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* Painéis — igual ao .panel dos outros sims */
+.panel {
+  padding: 15px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background-color: #f9f9f9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.panel h2 { margin-top: 0; margin-bottom: 15px; font-size: 1.15em; color: #333; }
+
+/* Painel esquerdo — controles */
+#left-panel { flex: 0 0 185px; align-items: flex-start; gap: 14px; }
+
+.ctrl-group { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+.ctrl-lbl { font-size: 0.8em; color: #555; text-transform: uppercase; letter-spacing: 0.06em; display: block; text-align: center; margin-bottom: 3px; }
+
+/* Botões de bits */
+.bits-row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; width: 100%; }
+.bit-btn {
+  padding: 5px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9em;
+  font-weight: bold;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+  font-family: monospace;
+  transition: background-color 0.15s;
+}
+.bit-btn:hover { background-color: #e9ecef; }
+.bit-btn.active { background-color: #007bff; color: #fff; border-color: #007bff; }
+
+/* Toggle Ajuste de Zero */
+.toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.15s;
+  width: 100%;
+}
+.toggle-btn:hover { background: #e9ecef; }
+.toggle-btn.on { background: #e8e4f8; border-color: #6f42c1; }
+.toggle-track {
+  width: 34px; height: 18px; border-radius: 9px;
+  background: #ccc;
+  position: relative; flex-shrink: 0; transition: background 0.2s;
+}
+.toggle-btn.on .toggle-track { background: #6f42c1; }
+.toggle-thumb {
+  position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; transition: left 0.2s;
+}
+.toggle-btn.on .toggle-thumb { left: 18px; }
+.toggle-label { font-size: 0.85em; font-weight: bold; color: #555; line-height: 1.3; }
+.toggle-btn.on .toggle-label { color: #6f42c1; }
+.toggle-sub { font-size: 0.72em; color: #888; margin-top: 1px; }
+
+/* Info cards — estilo output-area dos outros sims */
+.info-card {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #eee;
+  background-color: #fff;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.info-row { display: flex; flex-direction: column; gap: 1px; }
+.info-val {
+  font-family: monospace;
+  font-size: 1.3em;
+  font-weight: bold;
+  color: #333;
+}
+.info-val.hi { color: #007bff; }
+.bin-disp {
+  font-family: monospace;
+  font-size: 1.6em;
+  font-weight: bold;
+  letter-spacing: 0.15em;
+  color: #333;
+}
+.bit-lsb { color: #dc3545; }
+
+/* Legenda */
+.legend { display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: 4px; }
+.leg-row { display: flex; align-items: center; gap: 7px; font-size: 0.8em; color: #555; }
+.leg-dot { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; }
+.leg-dash { width: 18px; height: 0; border-top: 2px dashed #6f42c1; flex-shrink: 0; }
+
+/* Painel central — barra */
+#center-panel {
+  flex: 1;
+  background-color: transparent;
+  border: none;
+  padding: 5px 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+.bar-zone { display: flex; align-items: stretch; gap: 0; height: 480px; }
+.volt-axis { display: flex; flex-direction: column; justify-content: space-between; padding: 7px 0; margin-right: 5px; }
+.volt-axis span { font-size: 0.72em; color: #888; font-family: monospace; }
+.bar-outer { position: relative; height: 480px; }
+.bar-wrap { position: relative; width: 60px; height: 480px; }
+.bar-bg { position: absolute; inset: 0; background: #f1f3f5; border-radius: 6px; border: 1px solid #dee2e6; }
+.bar-fill { position: absolute; left: 0; right: 0; bottom: 0; background: #378ADD; border-radius: 0 0 6px 6px; }
+.bar-q { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,123,255,0.1); border-radius: 0 0 6px 6px; border-top: 2.5px solid #007bff; }
+.tick-con { position: absolute; inset: 0; pointer-events: none; }
+.tick { position: absolute; right: 0; display: flex; align-items: center; }
+.tick-line { width: 10px; height: 0; border-top: 1px solid #adb5bd; }
+.tick-line.maj { width: 16px; border-color: #6c757d; }
+.tick-line.half { border-style: dashed; border-color: #6f42c1; width: 14px; opacity: 0.75; }
+.fs-handle {
+  position: absolute; left: 3px; right: 3px; height: 14px;
+  background: #fd7e14;
+  border-radius: 3px; cursor: ns-resize; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  transform: translateY(-50%);
+}
+.fs-handle::before {
+  content: '';
+  display: block; width: 22px; height: 2px;
+  background: #fff3e0;
+  border-radius: 1px;
+  box-shadow: 0 3px 0 #fff3e0, 0 -3px 0 #fff3e0;
+}
+.cursor-wrap {
+  position: absolute; left: 0; right: 0; z-index: 11;
+  transform: translateY(-50%);
+  display: flex; align-items: center; pointer-events: none;
+}
+.cursor-arrow {
+  width: 0; height: 0;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 18px solid #28a745;
+  flex-shrink: 0; pointer-events: all; cursor: ns-resize; margin-left: -24px;
+}
+.cursor-line { flex: 1; height: 2px; background: #28a745; opacity: 0.35; }
+.labels-col { position: relative; height: 480px; margin-left: 6px; width: 80px; }
+.label-item {
+  position: absolute; left: 0; transform: translateY(50%);
+  font-size: 0.72em; color: #888; font-family: monospace; white-space: nowrap;
+}
+.fs-label {
+  position: absolute; font-size: 0.72em; font-weight: bold;
+  color: #fd7e14; font-family: monospace; white-space: nowrap; transform: translateY(50%);
+}
+.half-label {
+  position: absolute; font-size: 0.68em; color: #6f42c1;
+  font-family: monospace; white-space: nowrap; transform: translateY(50%); opacity: 0.85;
+}
+
+/* Painel direito — tabela */
+#right-panel { flex: 0 0 220px; align-items: flex-start; gap: 6px; }
+.tbl-header {
+  display: grid; grid-template-columns: 22px 1fr 46px 54px; gap: 4px;
+  padding: 3px 6px; font-size: 0.68em; color: #888; font-family: monospace;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  border-bottom: 1px solid #dee2e6; margin-bottom: 2px; width: 100%;
+}
+.tbl-row {
+  display: grid; grid-template-columns: 22px 1fr 46px 54px; gap: 4px;
+  padding: 3px 6px; border-radius: 4px; font-size: 0.8em; font-family: monospace;
+  align-items: center; transition: background 0.1s; width: 100%;
+}
+.tbl-row.cur { background: #fff3cd; border: 1px solid #ffeeba; }
+.tbl-row.cur .lv-code { color: #007bff; font-weight: bold; }
+.lv-n { color: #888; font-size: 0.9em; text-align: right; }
+.lv-dot-wrap { position: relative; height: 14px; }
+.lv-dot-track {
+  position: absolute; top: 50%; left: 0; right: 0;
+  height: 1px; background: #dee2e6; transform: translateY(-50%); border-radius: 1px;
+}
+.lv-v { color: #888; font-size: 0.9em; text-align: right; }
+.lv-code { text-align: right; }
+
+/* Status */
+#status { margin-top: 20px; font-style: italic; color: #555; min-height: 1.2em; text-align: center; width: 100%; max-width: 980px; }
+
+/* Rodapé — idêntico ao dos outros simuladores */
+footer { margin-top: 30px; padding-top: 15px; border-top: 1px solid #ddd; width: 100%; max-width: 980px; text-align: center; font-size: 0.9em; color: #666; }
+footer a { color: #0056b3; text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<h1>Simulador ADC — Quantização e Codificação</h1>
+
+<div class="simulator-container">
+
+  <!-- PAINEL ESQUERDO: Controles + Info -->
+  <div id="left-panel" class="panel">
+    <h2>Controles</h2>
+
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">Resolução (bits)</span>
+      <div class="bits-row" id="bits-row"></div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">Fundo de Escala · LSB · Níveis</span>
+      <div class="info-card">
+        <div class="info-row"><span class="ctrl-lbl" style="text-align:left">Fundo de Escala</span><span class="info-val hi" id="fs-val">—</span></div>
+        <div class="info-row"><span class="ctrl-lbl" style="text-align:left">LSB = FS / 2ⁿ</span><span class="info-val" id="lsb-val">—</span></div>
+        <div class="info-row"><span class="ctrl-lbl" style="text-align:left">Níveis (2ⁿ)</span><span class="info-val" id="lvs-val">—</span></div>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <button class="toggle-btn" id="zero-btn" onclick="toggleZero()" title="Ativa offset de meio LSB no primeiro intervalo">
+        <div class="toggle-track"><div class="toggle-thumb"></div></div>
+        <div>
+          <div class="toggle-label">Ajuste de zero</div>
+          <div class="toggle-sub">offset de ½ LSB</div>
+        </div>
+      </button>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">Entrada</span>
+      <div class="info-card">
+        <div class="info-row"><span class="ctrl-lbl" style="text-align:left">Tensão de entrada (Vin)</span><span class="info-val hi" id="vin-val">—</span></div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="leg-row"><div class="leg-dot" style="background:#fd7e14;"></div>Fundo de Escala (arraste)</div>
+      <div class="leg-row">
+        <svg width="16" height="12" viewBox="0 0 16 12" style="flex-shrink:0" aria-hidden="true"><polygon points="0,0 16,6 0,12" fill="#28a745"/></svg>
+        Entrada Vin (arraste)
+      </div>
+      <div class="leg-row"><div class="leg-dot" style="background:#007bff;"></div>Nível quantizado</div>
+      <div class="leg-row" id="leg-half" style="display:none;"><div class="leg-dash"></div>Limite ½ LSB (zero offset)</div>
+    </div>
+  </div>
+
+  <!-- PAINEL CENTRAL: Barra de tensão -->
+  <div id="center-panel" class="panel">
+    <h2>Faixa de Tensão</h2>
+    <div class="bar-zone">
+      <div class="volt-axis"><span>15.0 V</span><span>0.0 V</span></div>
+      <div class="bar-outer">
+        <div class="bar-wrap" id="bar-wrap">
+          <div class="bar-bg"></div>
+          <div class="bar-fill" id="bar-fill"></div>
+          <div class="bar-q" id="bar-q"></div>
+          <div class="tick-con" id="tick-con"></div>
+          <div class="fs-handle" id="fs-handle" title="Arraste: Fundo de Escala"></div>
+        </div>
+        <div class="cursor-wrap" id="cursor-wrap" title="Arraste: tensão de entrada Vin">
+          <div class="cursor-arrow" id="cursor-arrow"></div>
+          <div class="cursor-line"></div>
+        </div>
+      </div>
+      <div class="labels-col" id="labels-col"></div>
+    </div>
+  </div>
+
+  <!-- PAINEL DIREITO: Saída + Tabela de quantização -->
+  <div id="right-panel" class="panel">
+    <h2>Saída</h2>
+
+    <div class="info-card" style="width:100%;margin-bottom:16px;">
+      <div class="info-row"><span class="ctrl-lbl" style="text-align:left">Nível quantizado</span><span class="info-val hi" id="qlv-val">—</span></div>
+      <div class="info-row"><span class="ctrl-lbl" style="text-align:left">Código binário</span><div class="bin-disp" id="bin-disp">—</div></div>
+      <div class="info-row"><span class="ctrl-lbl" style="text-align:left">Erro de quantização</span><span class="info-val" id="qerr-val">—</span></div>
+    </div>
+
+    <span class="ctrl-lbl" style="width:100%;text-align:left;margin-bottom:4px;">Tabela de quantização</span>
+    <div class="tbl-header" style="width:100%">
+      <span style="text-align:right">N</span>
+      <span style="padding-left:4px">intervalo</span>
+      <span style="text-align:right">tensão</span>
+      <span style="text-align:right">código</span>
+    </div>
+    <div id="tbl-wrap" style="width:100%"></div>
+  </div>
+
+</div>
+
+<p id="status"></p>
+
+<footer>
+  <p>Desenvolvido por prof. Afonso Miguel — <a href="https://www.youtube.com/@afmiguel" target="_blank">Canal YouTube</a></p>
+</footer>
+
+<script>
+const V_MAX = 15, BAR_H = 480, FS_MIN = 2.5, FS_MAX = 15;
+let bits = 3, fs = 10, curV = 5, zeroAdj = false;
+
+const fsHandle   = document.getElementById('fs-handle');
+const cursorWrap = document.getElementById('cursor-wrap');
+const cursorArrow= document.getElementById('cursor-arrow');
+const barWrap    = document.getElementById('bar-wrap');
+const barFill    = document.getElementById('bar-fill');
+const barQ       = document.getElementById('bar-q');
+const tickCon    = document.getElementById('tick-con');
+const labelsCol  = document.getElementById('labels-col');
+const tblWrap    = document.getElementById('tbl-wrap');
+const zeroBtn    = document.getElementById('zero-btn');
+const legHalf    = document.getElementById('leg-half');
+
+function v2px(v)  { return BAR_H - (v / V_MAX) * BAR_H; }
+function px2v(px) { return ((BAR_H - px) / BAR_H) * V_MAX; }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function fmtVshort(v) {
+  if (Math.abs(v) < 0.001) return '0';
+  return Math.abs(v) < 1
+    ? (v * 1000).toFixed(0) + 'm'
+    : v.toFixed(Math.abs(v) >= 10 ? 1 : 2);
+}
+
+function toggleZero() {
+  zeroAdj = !zeroAdj;
+  zeroBtn.classList.toggle('on', zeroAdj);
+  legHalf.style.display = zeroAdj ? 'flex' : 'none';
+  render();
+}
+
+function buildBits() {
+  const row = document.getElementById('bits-row');
+  row.innerHTML = '';
+  for (let b = 2; b <= 5; b++) {
+    const btn = document.createElement('button');
+    btn.className = 'bit-btn' + (b === bits ? ' active' : '');
+    btn.textContent = b + ' bits';
+    btn.onclick = () => { bits = b; buildBits(); render(); };
+    row.appendChild(btn);
+  }
+}
+
+function quantize(v, lsb, levels) {
+  if (!zeroAdj) {
+    return clamp(Math.floor(v / lsb), 0, levels - 1);
+  } else {
+    return clamp(Math.floor((v + lsb / 2) / lsb), 0, levels - 1);
+  }
+}
+
+function levelRange(qLv, lsb) {
+  if (!zeroAdj) {
+    return [qLv * lsb, (qLv + 1) * lsb];
+  } else {
+    if (qLv === 0) return [0, lsb / 2];
+    return [(qLv - 0.5) * lsb, (qLv + 0.5) * lsb];
+  }
+}
+
+function render() {
+  const levels = 1 << bits;
+  const lsb    = fs / levels;
+  const inRange = curV >= 0 && curV <= fs;
+  const qLv    = inRange ? quantize(curV, lsb, levels) : null;
+  const range  = inRange ? levelRange(qLv, lsb) : null;
+  const qV     = inRange ? (zeroAdj ? (qLv === 0 ? 0 : (qLv - 0.5) * lsb) : qLv * lsb) : null;
+  const nextV  = inRange ? Math.min(range[1], fs) : null;
+  const qErrMv = inRange ? (curV - (zeroAdj ? qLv * lsb : qV)) * 1000 : null;
+
+  fsHandle.style.top   = v2px(fs) + 'px';
+  cursorWrap.style.top = v2px(clamp(curV, 0, V_MAX)) + 'px';
+  barFill.style.height = ((clamp(curV, 0, V_MAX) / V_MAX) * 100) + '%';
+
+  if (inRange && nextV !== null) {
+    barQ.style.bottom  = ((range[0] / V_MAX) * 100) + '%';
+    barQ.style.height  = (((nextV - range[0]) / V_MAX) * 100) + '%';
+    barQ.style.display = 'block';
+  } else {
+    barQ.style.display = 'none';
+  }
+
+  document.getElementById('fs-val').textContent  = fs.toFixed(1) + ' V';
+  document.getElementById('lsb-val').textContent = lsb >= 1
+    ? lsb.toFixed(3) + ' V'
+    : (lsb * 1000).toFixed(1) + ' mV';
+  document.getElementById('lvs-val').textContent = levels + ' (2^' + bits + ')';
+  document.getElementById('vin-val').textContent = curV.toFixed(2) + ' V' + (curV > fs ? '  ⚠ > FS' : '');
+  document.getElementById('qlv-val').textContent = inRange ? qLv + ' / ' + (levels - 1) : '—';
+  document.getElementById('qerr-val').textContent = inRange
+    ? qErrMv.toFixed(1) + ' mV' : '—';
+
+  const bd = document.getElementById('bin-disp');
+  if (inRange) {
+    const s = qLv.toString(2).padStart(bits, '0');
+    bd.innerHTML = s.split('').map((c, i) =>
+      '<span' + (i === bits - 1 ? ' class="bit-lsb"' : '') + '>' + c + '</span>'
+    ).join('');
+  } else { bd.textContent = '—'; }
+
+  tickCon.innerHTML   = '';
+  labelsCol.innerHTML = '';
+
+  for (let i = 0; i <= levels; i++) {
+    let v;
+    if (!zeroAdj) {
+      v = i * lsb;
+    } else {
+      if (i === 0) v = 0;
+      else v = (i - 0.5) * lsb;
+    }
+    if (v > fs + 0.001) break;
+    const pct     = (v / V_MAX) * 100;
+    const isHalf  = zeroAdj && i === 1;
+
+    const tick = document.createElement('div');
+    tick.className = 'tick';
+    tick.style.bottom = pct + '%';
+    tick.style.top = 'auto';
+    const line = document.createElement('div');
+    line.className = 'tick-line'
+      + (i === 0 || i === levels ? ' maj' : '')
+      + (isHalf ? ' half' : '');
+    tick.appendChild(line);
+    tickCon.appendChild(tick);
+
+    if (levels <= 16) {
+      const lbl = document.createElement('span');
+      lbl.className = isHalf ? 'half-label' : 'label-item';
+      lbl.style.bottom = pct + '%';
+      lbl.style.top = 'auto';
+      lbl.textContent = fmtVshort(v) + (isHalf ? ' ½' : '');
+      labelsCol.appendChild(lbl);
+    }
+  }
+
+  if (zeroAdj) {
+    const fsTick = document.createElement('div');
+    fsTick.className = 'tick';
+    fsTick.style.bottom = ((fs / V_MAX) * 100) + '%';
+    fsTick.style.top = 'auto';
+    const fl = document.createElement('div');
+    fl.className = 'tick-line maj';
+    fsTick.appendChild(fl);
+    tickCon.appendChild(fsTick);
+  }
+
+  const fsLbl = document.createElement('span');
+  fsLbl.className = 'fs-label';
+  fsLbl.style.bottom = ((fs / V_MAX) * 100) + '%';
+  fsLbl.style.top    = 'auto';
+  fsLbl.style.left   = '44px';
+  fsLbl.textContent  = 'FS=' + fs.toFixed(1) + 'V';
+  labelsCol.appendChild(fsLbl);
+
+  buildTable(levels, lsb, qLv, inRange);
+}
+
+function buildTable(levels, lsb, curLevel, inRange) {
+  tblWrap.innerHTML = '';
+  for (let i = 0; i < levels; i++) {
+    let vLow, vHigh;
+    if (!zeroAdj) {
+      vLow  = i * lsb;
+      vHigh = (i + 1) * lsb;
+    } else {
+      vLow  = i === 0 ? 0 : (i - 0.5) * lsb;
+      vHigh = i === 0 ? lsb / 2 : (i + 0.5) * lsb;
+    }
+    vHigh = Math.min(vHigh, fs);
+
+    const pctLow  = fs > 0 ? clamp((vLow  / fs) * 100, 0, 100) : 0;
+    const pctHigh = fs > 0 ? clamp((vHigh / fs) * 100, 0, 100) : 0;
+    const segW    = Math.max(pctHigh - pctLow, 2);
+    const vShow   = vLow;
+    const isCur   = inRange && i === curLevel;
+    const isHalf  = zeroAdj && i === 0;
+
+    const row = document.createElement('div');
+    row.className = 'tbl-row' + (isCur ? ' cur' : '');
+
+    const segColor = isCur ? '#007bff' : (isHalf ? '#6f42c1' : '#378ADD');
+    const segH     = isCur ? '7px' : '5px';
+    const segOpacity = isHalf && !isCur ? 'opacity:0.8;' : '';
+
+    row.innerHTML =
+      '<span class="lv-n">' + i + '</span>' +
+      '<div class="lv-dot-wrap">' +
+        '<div class="lv-dot-track"></div>' +
+        '<div style="position:absolute;top:50%;left:' + pctLow + '%;width:' + segW + '%;height:' + segH + ';background:' + segColor + ';border-radius:3px;transform:translateY(-50%);' + segOpacity + '"></div>' +
+      '</div>' +
+      '<span class="lv-v">' + fmtVshort(vShow) + 'V</span>' +
+      '<span class="lv-code">' + i.toString(2).padStart(bits, '0') +
+        (isHalf ? '<span style="font-size:9px;color:#6f42c1;margin-left:2px;">½</span>' : '') +
+      '</span>';
+    tblWrap.appendChild(row);
+  }
+}
+
+function makeDrag(el, onDrag) {
+  let active = false;
+  el.addEventListener('mousedown',  e => { active = true; e.preventDefault(); });
+  el.addEventListener('touchstart', e => { active = true; e.preventDefault(); }, { passive: false });
+  document.addEventListener('mousemove',  e => { if (active) onDrag(e.clientY); });
+  document.addEventListener('touchmove',  e => { if (active) onDrag(e.touches[0].clientY); }, { passive: false });
+  document.addEventListener('mouseup',  () => { active = false; });
+  document.addEventListener('touchend', () => { active = false; });
+}
+
+function getBarTop() { return barWrap.getBoundingClientRect().top; }
+
+makeDrag(fsHandle, cy => {
+  const rel = cy - getBarTop();
+  fs = clamp(Math.round(px2v(rel) * 10) / 10, FS_MIN, FS_MAX);
+  if (curV > fs) curV = fs;
+  render();
+});
+
+makeDrag(cursorArrow, cy => {
+  const rel = cy - getBarTop();
+  curV = clamp(Math.round(px2v(rel) * 100) / 100, 0, V_MAX);
+  render();
+});
+
+buildBits();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desvendando o Bitwise XOR (^)</title>
+    <style>
+        /* CSS para uma aparência limpa e legível */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 20px;
+            background-color: #f9f9f9;
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+        .container {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        table {
+            width: 50%;
+            margin: 20px auto;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        code, pre {
+            background-color: #ecf0f1;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: "Courier New", Courier, monospace;
+            white-space: pre-wrap; /* Garante que o texto quebre a linha */
+            word-wrap: break-word;
+        }
+        pre {
+            padding: 15px;
+            overflow-x: auto;
+            line-height: 1.4;
+        }
+        .interactive-section input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-right: 10px;
+            width: 120px;
+            text-align: center;
+        }
+        .char-input {
+            width: 60px !important; /* Estilo específico para inputs de caractere */
+        }
+        .interactive-section button {
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 5px;
+        }
+        .interactive-section button:hover {
+            background-color: #2980b9;
+        }
+        .result-area {
+            margin-top: 20px;
+            font-size: 1.1em;
+        }
+        .highlight {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .note {
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Desvendando o Bitwise XOR (^)</h1>
+        <p>
+            O operador <strong>XOR</strong> (ou "OU exclusivo", representado por <code>^</code> em muitas linguagens) é uma operação bit a bit fundamental na computação. Ele compara dois bits e retorna um resultado.
+        </p>
+        <p>A regra de ouro é muito simples: <strong>o resultado é 1 se, e somente se, os bits de entrada forem diferentes.</strong></p>
+    </div>
+
+    <div class="container">
+        <h2>A Tabela Verdade</h2>
+        <p>Tudo começa aqui. Se você entender esta tabela, você entendeu 90% do XOR.</p>
+        <table>
+            </table>
+    </div>
+    
+    <div class="container interactive-section">
+        <h2>Calculadora Interativa (Decimal)</h2>
+        <p>Insira dois números na base 10 para ver o cálculo passo a passo.</p>
+        <input type="number" id="dec_num1" placeholder="Número 1" value="25">
+        <input type="number" id="dec_num2" placeholder="Número 2" value="42">
+        <button onclick="calcularXOR_Decimal()">Calcular XOR Decimal</button>
+        <div id="resultadoDecimal" class="result-area"></div>
+    </div>
+    
+    <div class="container interactive-section">
+        <h2>Calculadora Interativa (Hexadecimal)</h2>
+        <p>Experimente agora com números na base 16. Use <code>0x</code> ou apenas os dígitos (ex: <code>1F</code>, <code>A0</code>).</p>
+        <input type="text" id="hex_num1" placeholder="Hex 1" value="1F">
+        <input type="text" id="hex_num2" placeholder="Hex 2" value="A0">
+        <button onclick="calcularXOR_Hex()">Calcular XOR Hexadecimal</button>
+        <div id="resultadoHex" class="result-area"></div>
+    </div>
+    
+    <div class="container interactive-section">
+        <h2>Calculadora Interativa (Caracteres ASCII)</h2>
+        <p>O XOR também pode ser aplicado sobre caracteres, operando em seus códigos ASCII.</p>
+        <input type="text" maxlength="1" id="char1" class="char-input" value="A">
+        <input type="text" maxlength="1" id="char2" class="char-input" value="k">
+        <button onclick="calcularXOR_Char()">Calcular XOR de Caracteres</button>
+        <div id="resultadoChar" class="result-area"></div>
+    </div>
+
+    <div class="container">
+        <h2>Propriedades Mágicas e Usos Comuns</h2>
+        </div>
+
+    <div class="container">
+        <h2>Resumo</h2>
+        </div>
+
+    <script>
+        function padBinary(bin, length) {
+            return bin.padStart(length, '0');
+        }
+
+        // --- CALCULADORA DECIMAL ---
+        function calcularXOR_Decimal() {
+            const num1 = parseInt(document.getElementById('dec_num1').value);
+            const num2 = parseInt(document.getElementById('dec_num2').value);
+            const resultadoDiv = document.getElementById('resultadoDecimal');
+
+            if (isNaN(num1) || isNaN(num2)) {
+                resultadoDiv.innerHTML = "<pre class='highlight'>Por favor, insira números válidos.</pre>";
+                return;
+            }
+
+            const resultado = num1 ^ num2;
+            let bin1 = num1.toString(2);
+            let bin2 = num2.toString(2);
+            const maxLength = Math.max(bin1.length, bin2.length);
+
+            const output = `
+  ${num1.toString().padStart(2)} (Decimal) = ${padBinary(bin1, maxLength)}
+^ ${num2.toString().padStart(2)} (Decimal) = ${padBinary(bin2, maxLength)}
+----------------------------------
+  ${resultado.toString().padStart(2)} (Decimal) = ${padBinary(resultado.toString(2), maxLength)}
+
+<strong class="highlight">Resultado: ${num1} ^ ${num2} = ${resultado}</strong>`;
+            resultadoDiv.innerHTML = `<pre>${output}</pre>`;
+        }
+
+        // --- CALCULADORA HEXADECIMAL ---
+        function calcularXOR_Hex() {
+            const hex1 = document.getElementById('hex_num1').value;
+            const hex2 = document.getElementById('hex_num2').value;
+            const resultadoDiv = document.getElementById('resultadoHex');
+
+            // Validação simples de regex para hexadecimal
+            if (!/^[0-9a-fA-F]+$/.test(hex1.replace('0x','')) || !/^[0-9a-fA-F]+$/.test(hex2.replace('0x',''))) {
+                 resultadoDiv.innerHTML = "<pre class='highlight'>Por favor, insira valores hexadecimais válidos (0-9, A-F).</pre>";
+                return;
+            }
+
+            const num1 = parseInt(hex1, 16);
+            const num2 = parseInt(hex2, 16);
+            const resultado = num1 ^ num2;
+
+            let bin1 = num1.toString(2);
+            let bin2 = num2.toString(2);
+            const maxLength = Math.max(bin1.length, bin2.length);
+
+            const output = `
+  ${hex1.toUpperCase()} (Hex) = ${padBinary(bin1, maxLength)}
+^ ${hex2.toUpperCase()} (Hex) = ${padBinary(bin2, maxLength)}
+--------------------------------------
+  ${resultado.toString(16).toUpperCase()} (Hex) = ${padBinary(resultado.toString(2), maxLength)}
+
+<strong class="highlight">Resultado: ${hex1.toUpperCase()} ^ ${hex2.toUpperCase()} = ${resultado.toString(16).toUpperCase()}</strong>
+<span class="note">(Em decimal: ${num1} ^ ${num2} = ${resultado})</span>`;
+            resultadoDiv.innerHTML = `<pre>${output}</pre>`;
+        }
+
+        // --- CALCULADORA DE CARACTERES (ASCII) ---
+        function calcularXOR_Char() {
+            const char1 = document.getElementById('char1').value;
+            const char2 = document.getElementById('char2').value;
+            const resultadoDiv = document.getElementById('resultadoChar');
+
+            if (char1.length !== 1 || char2.length !== 1) {
+                resultadoDiv.innerHTML = "<pre class='highlight'>Por favor, insira exatamente um caractere em cada campo.</pre>";
+                return;
+            }
+
+            const code1 = char1.charCodeAt(0);
+            const code2 = char2.charCodeAt(0);
+            const resultadoCode = code1 ^ code2;
+            const resultadoChar = String.fromCharCode(resultadoCode);
+            
+            let bin1 = code1.toString(2);
+            let bin2 = code2.toString(2);
+            const maxLength = Math.max(bin1.length, bin2.length);
+
+            // Evita caracteres de controle não imprimíveis no resultado final
+            const displayChar = (resultadoCode >= 32 && resultadoCode != 127) ? `'${resultadoChar}'` : `(caractere não imprimível)`;
+
+            const output = `
+  '${char1}' (ASCII ${code1}) = ${padBinary(bin1, maxLength)}
+^ '${char2}' (ASCII ${code2}) = ${padBinary(bin2, maxLength)}
+-------------------------------------------
+        (ASCII ${resultadoCode}) = ${padBinary(resultadoCode.toString(2), maxLength)}
+
+<strong class="highlight">Resultado: '${char1}' ^ '${char2}' = ${displayChar} (código ASCII ${resultadoCode})</strong>`;
+            resultadoDiv.innerHTML = `<pre>${output}</pre>`;
+        }
+        
+        // Executa os cálculos iniciais com os valores padrão ao carregar a página
+        window.onload = function() {
+            // Preenche as tabelas e seções estáticas que foram removidas para encurtar
+            document.querySelector('table').innerHTML = `
+                <thead><tr><th>Entrada A</th><th>Entrada B</th><th>Resultado (A ^ B)</th></tr></thead>
+                <tbody>
+                    <tr><td>0</td><td>0</td><td class="highlight">0</td></tr>
+                    <tr><td>0</td><td>1</td><td class="highlight">1</td></tr>
+                    <tr><td>1</td><td>0</td><td class="highlight">1</td></tr>
+                    <tr><td>1</td><td>1</td><td class="highlight">0</td></tr>
+                </tbody>`;
+            
+            // Chama as funções das calculadoras para exibir os exemplos iniciais
+            calcularXOR_Decimal();
+            calcularXOR_Hex();
+            calcularXOR_Char();
+        };
+    </script>
+
+</body>
+</html>

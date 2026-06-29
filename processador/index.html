@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Processador 8 bits</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="pinOuterContainer" class="io-outer-column">
+        <div class="io-outer-item-container">
+            <h2>PIN</h2>
+            <input type="text" id="ioPIN" class="io-outer-input" value="00" maxlength="2">
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="column editor-column">
+            <header>
+                <h1>Editor Assembly</h1>
+            </header>
+            <textarea id="assemblyCode" rows="25" placeholder="Digite seu código assembly aqui...&#10;Exemplo:&#10;inicio:&#10;  movi R0, 10&#10;  movi R1, 3&#10;loop:&#10;  sub R0, R1&#10;  inc R1&#10;  jmp loop"></textarea>
+            <div class="example-buttons-container">
+                <button id="loadExample1" class="example-button">Exemplo 1</button>
+                <button id="loadExample2" class="example-button">Exemplo 2</button>
+                <button id="loadExample3" class="example-button">Exemplo 3</button>
+                <button id="loadExample4" class="example-button">Exemplo 4 (JZ)</button> 
+            </div>
+        </div>
+
+        <div class="column assembler-column">
+            <header>
+                <h1>Montador e Memória</h1>
+            </header>
+            <button id="assembleButton">Assembler</button>
+            <div id="errorMessage" class="error-message" style="display:none;"></div>
+            <h2>Memória (0-31, 8 bits cada)</h2>
+            <div id="memoryView" class="memory-view">
+                </div>
+        </div>
+
+        <div class="column processor-column">
+            <header>
+                <h1>Estado do Processador</h1>
+            </header>
+            <button id="clockButton">Clock</button>
+            <div class="stage-indicators-container">
+                <span id="stageIndicatorFetch" class="stage-indicator">Busca</span>
+                <span id="stageIndicatorDecode" class="stage-indicator">Decodificação</span>
+                <span id="stageIndicatorExecute" class="stage-indicator">Execução</span>
+            </div>
+            <div id="simulationMessage" class="info-message" style="display:none;"></div>
+
+            <div class="register-group">
+                <h2>Registradores de Uso Geral (R0-R3)</h2> <div id="generalRegistersView" class="registers-view">
+                    </div>
+            </div>
+            <div class="register-group">
+                <h2>Registradores Especiais</h2>
+                <div id="specialRegistersView" class="registers-view">
+                    <div class="register-item">
+                        <span class="reg-name">PC:</span>
+                        <span id="regPC" class="reg-value">00</span>
+                    </div>
+                    <div class="register-item">
+                        <span class="reg-name">IR:</span>
+                        <span id="regIR" class="reg-value">0000</span>
+                    </div>
+                    <div class="register-item"> 
+                        <span class="reg-name">Z:</span>
+                        <span id="regZFlag" class="reg-value">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="poutOuterContainer" class="io-outer-column">
+        <div class="io-outer-item-container">
+            <h2>POUT</h2>
+            <span id="ioPOUT" class="io-outer-value">00</span>
+        </div>
+    </div>
+
+    <div class="instruction-set-container-wrapper">
+        <div class="instruction-set-container">
+            <header>
+                <h1>Conjunto de Instruções do Processador</h1>
+            </header>
+            <table class="instruction-table">
+                <thead>
+                    <tr>
+                        <th>Instrução</th>
+                        <th>Formato</th>
+                        <th>Descrição</th>
+                        <th>Opcode (Hex)</th>
+                        <th>Opcode (Bin)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>MOVI</td><td>movi Rx, imediato</td><td>Move um valor imediato de 8 bits para o registrador Rx (R0-R3). Atualiza Z.</td><td>1</td><td>0001</td></tr>
+                    <tr><td>MOV</td><td>mov Rx, Ry</td><td>Move o conteúdo do registrador Ry para Rx (R0-R3). Atualiza Z.</td><td>2</td><td>0010</td></tr>
+                    <tr><td>IN</td><td>in Rx</td><td>Lê valor de PIN para Rx (R0-R3). Atualiza Z.</td><td>3</td><td>0011</td></tr>
+                    <tr><td>OUT</td><td>out Ry</td><td>Escreve o conteúdo de Ry (R0-R3) na porta POUT. Não afeta Z.</td><td>4</td><td>0100</td></tr>
+                    <tr><td>ADD</td><td>add Rx, Ry</td><td>Rx = Rx + Ry (R0-R3). Atualiza Z.</td><td>5</td><td>0101</td></tr>
+                    <tr><td>SUB</td><td>sub Rx, Ry</td><td>Rx = Rx - Ry (R0-R3). Atualiza Z.</td><td>6</td><td>0110</td></tr>
+                    <tr><td>INC</td><td>inc Rx</td><td>Incrementa Rx (R0-R3). Atualiza Z.</td><td>7</td><td>0111</td></tr>
+                    <tr><td>JMP</td><td>jmp label</td><td>Desvia para 'label'. Não afeta Z.</td><td>8</td><td>1000</td></tr>
+                    <tr><td>JZ</td><td>jz label</td><td>Desvia para 'label' se Z_FLAG = 1. Não afeta Z.</td><td>9</td><td>1001</td></tr>
+                </tbody>
+            </table>
+            <div class="opcode-details">
+                <h3>Detalhes da Codificação da Instrução (16 bits):</h3>
+                <p>Cada instrução ocupa 2 bytes (16 bits) na memória.</p>
+                <ul>
+                    <li><strong>Byte 1:</strong><ul><li>Bits 7-4: Opcode da instrução (4 bits)</li><li>Bits 3-0: Código do Registrador Rx (ou Ry para OUT) (2 bits para R0-R3). Para JMP/JZ, estes bits são 0.</li></ul></li>
+                    <li><strong>Byte 2:</strong><ul><li><strong>Para MOVI:</strong> Valor imediato (8 bits)</li><li><strong>Para MOV, ADD, SUB:</strong> Bits 7-4: Código do Registrador Ry (2 bits para R0-R3); Bits 3-0: Não utilizados (0000)</li><li><strong>Para IN, INC, OUT:</strong> Não utilizado (geralmente 00000000)</li><li><strong>Para JMP, JZ:</strong> Endereço de destino (8 bits, deve ser par)</li></ul></li>
+                </ul>
+                 <p><strong>Flag Zero (Z):</strong> É 1 se o resultado da última operação aritmética (ADD, SUB, INC) ou de movimentação (MOVI, MOV, IN) for zero. Caso contrário, é 0.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador DRAM</title> <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="language-selector">
+        <span id="lang-pt-BR" class="flag active" data-lang="pt-BR" title="Português">🇧🇷</span>
+        <span id="lang-en-US" class="flag" data-lang="en-US" title="English">🇺🇸</span>
+    </div>
+
+    <h1 data-translate="mainHeading">Simulador de Memória DRAM (8 Palavras x 8 Bits)</h1>
+
+    <div id="main-content">
+        <div class="simulator-container">
+            <div id="left-panel" class="panel">
+                <h2 data-translate="inputHeading">Entrada</h2>
+                <div class="control-group">
+                    <label for="dataInput" data-translate="valueLabel">Valor (HEX):</label>
+                    <input type="text" id="dataInput" maxlength="2" placeholder="A5" title-key="dataInputTitle">
+                </div>
+                <div class="binary-input-display control-group">
+                    <span data-translate="binaryLabel">Binário:</span>
+                    <code id="binaryInputDisplay">--------</code>
+                </div>
+                <button id="writeBtn" title-key="writeBtnTitle" data-translate="writeBtn">WRITE</button>
+            </div>
+
+            <div id="center-area" class="panel">
+                <div id="address-selection-area" class="control-group">
+                     <label for="addressSelector" data-translate="selectedAddressLabel">Endereço Selecionado:</label>
+                     <select id="addressSelector" title-key="addressSelectorTitle">
+                         </select>
+                 </div>
+                 <div id="memory-grid">
+                     </div>
+                 <div id="toggle-discharge-container">
+                     <span id="toggleDischargeBtn" title-key="toggleDischargeBtnTitle">⏱️</span>
+                 </div>
+                  <button id="refreshBtn" title-key="refreshBtnTitle" data-translate="refreshBtn">REFRESH GLOBAL</button>
+            </div>
+
+            <div id="right-panel" class="panel">
+                <h2 data-translate="outputHeading">Saída</h2>
+                <div class="control-group">
+                    <button id="readBtn" title-key="readBtnTitle" data-translate="readBtn">READ</button>
+                </div>
+                 <div class="output-area control-group">
+                    <span data-translate="lastReadLabel">Última Leitura: <span id="lastReadWordIndicator">(Endereço -)</span></span><br>
+                    <span data-translate="outputValueLabel">Valor (HEX): <strong id="hexOutput">--</strong></span>
+                 </div>
+            </div>
+        </div>
+
+        <div id="discharge-control" class="control-section">
+            <label for="dischargeRateSlider" data-translate="dischargeRateLabel">Taxa de Descarga:</label>
+            <input type="range" id="dischargeRateSlider" min="0.001" max="0.007" step="0.0005" value="0.002">
+            <span id="dischargeRateValue">0.0020</span>
+        </div>
+    </div> <div class="power-switch-container">
+        <input type="checkbox" id="powerSwitch" checked title-key="powerSwitchTitle">
+        <label for="powerSwitch" class="power-switch-label">
+            <svg class="lever-switch-svg" viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <filter id="svg-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="1.5" dy="2" stdDeviation="1.5" flood-color="#000" flood-opacity="0.25"/>
+                </filter>
+                 <linearGradient id="metalGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#e0e0e0;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#a0a0a0;stop-opacity:1" />
+                </linearGradient>
+                 <linearGradient id="baseGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#f5f5f5; stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#cccccc; stop-opacity:1" />
+                 </linearGradient>
+              </defs>
+              <rect x="5" y="40" width="50" height="45" rx="5" ry="5" fill="url(#baseGradient)" stroke="#777" stroke-width="1" filter="url(#svg-shadow)"/>
+              <circle cx="30" cy="45" r="12" fill="none" stroke="#888" stroke-width="3"/>
+              <circle cx="30" cy="45" r="9" fill="none" stroke="#aaa" stroke-width="2"/>
+              <g id="lever-arm" style="transform-origin: 30px 45px; transition: transform 0.25s ease-in-out;">
+                  <rect x="27.5" y="10" width="5" height="40" fill="url(#metalGradient)" stroke="#555" stroke-width="0.5"/>
+                  <circle cx="30" cy="10" r="7" fill="url(#metalGradient)" stroke="#444" stroke-width="0.5"/>
+              </g>
+               <text x="30" y="30" font-family="sans-serif" font-size="10" fill="#4CAF50" text-anchor="middle" class="switch-text on">ON</text>
+               <text x="30" y="80" font-family="sans-serif" font-size="10" fill="#dc3545" text-anchor="middle" class="switch-text off">OFF</text>
+            </svg>
+        </label>
+    </div>
+
+    <p id="status" data-translate-dynamic="status">Status: Carregando...</p>
+
+    <footer>
+        <p>
+            <span data-translate="footerText">Desenvolvido por prof. Afonso Miguel - </span>
+            <a href="https://www.youtube.com/afmiguel" target="_blank" data-translate="footerLinkText">Canal YouTube</a>
+        </p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

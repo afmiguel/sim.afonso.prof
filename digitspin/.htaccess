@@ -1,0 +1,6 @@
+Options +Indexes
+
+#comments
+
+IndexOptions FancyIndexing
+AddType application/wasm .wasm

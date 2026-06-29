@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cache Memory — Interactive Illustration</title>
+<style>
+/* ── BASE (matching SRAM simulator style) ── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 15px;
+  padding-top: 50px;
+  padding-bottom: 80px;
+  background-color: #f0f2f5;
+  min-width: 800px;
+}
+
+h1 { color: #333; margin-bottom: 15px; text-align: center; font-size: 1.4em; }
+
+/* ── TABS ── */
+.tabs { display: flex; gap: 4px; margin-bottom: 0; width: 100%; max-width: 980px; }
+
+.tab {
+  padding: 10px 24px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: #555;
+  background: #e0e3e8;
+  border: 1px solid #ccc;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  transition: all 0.15s;
+  user-select: none;
+}
+.tab:hover { background: #d0d4da; color: #222; }
+.tab.active { background: #fff; color: #007bff; border-color: #ccc; }
+
+/* ── TAB PANELS ── */
+.tab-content { display: none; }
+.tab-content.active { display: flex; flex-direction: column; gap: 14px; }
+
+.simulator-container {
+  width: 100%;
+  max-width: 980px;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 0 8px 8px 8px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── STATUS BAR ── */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f1f3f5;
+  border: 1px solid #dee2e6;
+  border-radius: 5px;
+  padding: 10px 16px;
+  font-size: 0.85rem;
+  min-height: 44px;
+}
+.status-label { font-weight: bold; color: #888; font-size: 0.75rem; flex-shrink: 0; }
+.status-msg   { color: #333; flex: 1; font-family: monospace; font-size: 0.85rem; }
+.round-badge  {
+  background: #e9ecef; border: 1px solid #ced4da; border-radius: 4px;
+  padding: 3px 10px; font-size: 0.75rem; color: #666; font-family: monospace; flex-shrink: 0;
+}
+
+.start-btn {
+  background-color: #007bff; color: white; border: none; border-radius: 4px;
+  padding: 6px 18px; font-size: 0.85rem; font-weight: bold;
+  cursor: pointer; transition: background-color 0.2s; flex-shrink: 0;
+}
+.start-btn:hover    { background-color: #0056b3; }
+.start-btn:active   { background-color: #004085; }
+.start-btn:disabled { background-color: #aaa; cursor: default; }
+
+/* ── SCENE ── */
+.scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-height: 360px;
+}
+
+/* ── CPU BOX ── */
+.cpu-box {
+  width: 130px;
+  background: #f9f9f9;
+  border: 2px solid #007bff;
+  border-radius: 8px;
+  padding: 14px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  box-shadow: 0 2px 5px rgba(0,123,255,0.12);
+  flex-shrink: 0; z-index: 2;
+}
+.cpu-label { font-size: 0.65rem; color: #007bff; font-weight: bold; letter-spacing: 0.1em; font-family: monospace; }
+.cpu-icon  { width: 46px; height: 46px; border: 2px solid #007bff; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; background: #e8f0fe; }
+.reg-display {
+  font-family: monospace; font-size: 0.7rem; color: #888;
+  background: #fff; border: 1px solid #ddd; border-radius: 4px;
+  padding: 3px 6px; width: 100%; text-align: center;
+}
+.reg-display.lit { color: #e67e00; border-color: #ffa657; background: #fff8f0; }
+
+/* ── BUS AREA ── */
+.bus-area {
+  flex: 1; display: flex; flex-direction: column; align-items: stretch;
+  justify-content: center; gap: 18px; padding: 0 12px; min-width: 180px;
+}
+.bus-row   { display: flex; align-items: center; gap: 6px; height: 34px; }
+.bus-dir   { font-size: 0.6rem; color: #aaa; font-family: monospace; width: 14px; text-align: center; flex-shrink: 0; }
+.bus-track { flex: 1; height: 8px; background: #e9ecef; border-radius: 4px; position: relative; overflow: visible; border: 1px solid #ced4da; }
+.bus-label { font-size: 0.58rem; color: #999; font-family: monospace; width: 58px; text-align: left; flex-shrink: 0; }
+
+.bus-packet {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  height: 20px; min-width: 54px; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: monospace; font-size: 0.65rem; font-weight: bold;
+  opacity: 0; white-space: nowrap; padding: 0 8px; z-index: 10;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2); pointer-events: none;
+}
+.bus-packet.addr { background: #f78166; color: #fff; }
+.bus-packet.data { background: #e67e00; color: #fff; }
+
+/* ── MEMORY BOX ── */
+.mem-box {
+  width: 190px; background: #f9f9f9; border: 2px solid #6f42c1;
+  border-radius: 8px; padding: 12px;
+  box-shadow: 0 2px 5px rgba(111,66,193,0.1); flex-shrink: 0; z-index: 2;
+}
+.mem-label { font-size: 0.6rem; color: #6f42c1; font-weight: bold; letter-spacing: 0.08em; font-family: monospace; text-align: center; margin-bottom: 8px; }
+.mem-table { width: 100%; border-collapse: collapse; font-family: monospace; font-size: 0.72rem; }
+.mem-table th { color: #888; font-size: 0.58rem; padding: 2px 5px; border-bottom: 1px solid #ddd; text-align: left; }
+.mem-table td { padding: 3px 5px; border-bottom: 1px solid #f0f0f0; color: #333; transition: background 0.2s; }
+.mem-table tr.active   td { background: #ede7f6; color: #6f42c1; font-weight: bold; }
+.mem-table tr.inactive td { color: #ccc; }
+
+/* ── CACHE BOX ── */
+.cache-box {
+  background: #f9f9f9; border: 2px solid #28a745; border-radius: 8px; padding: 12px;
+  box-shadow: 0 2px 5px rgba(40,167,69,0.1); min-width: 160px; flex-shrink: 0; z-index: 2;
+}
+.cache-label { font-size: 0.6rem; color: #28a745; font-weight: bold; letter-spacing: 0.08em; font-family: monospace; text-align: center; margin-bottom: 8px; }
+.cache-table { width: 100%; border-collapse: collapse; font-family: monospace; font-size: 0.72rem; }
+.cache-table th { color: #888; font-size: 0.58rem; padding: 2px 5px; border-bottom: 1px solid #ddd; text-align: left; }
+.cache-table td { padding: 3px 5px; border-bottom: 1px solid #f0f0f0; color: #ccc; transition: all 0.3s; }
+.cache-table tr.filled td { color: #28a745; }
+.cache-table tr.hit    td { background: #d4edda; color: #155724; font-weight: bold; }
+
+/* ── BADGE ── */
+.event-badge {
+  font-family: monospace; font-size: 0.85rem; font-weight: bold;
+  padding: 6px 16px; border-radius: 5px; opacity: 0;
+  text-align: center; min-width: 120px;
+}
+.event-badge.hit  { background: #d4edda; color: #155724; border: 2px solid #28a745; }
+.event-badge.miss { background: #f8d7da; color: #721c24; border: 2px solid #dc3545; }
+.event-badge.visible { opacity: 1; }
+
+@keyframes blink {
+  0%   { opacity: 1; }
+  25%  { opacity: 0.1; }
+  50%  { opacity: 1; }
+  75%  { opacity: 0.1; }
+  100% { opacity: 1; }
+}
+.event-badge.blink { animation: blink 0.45s ease-in-out 3; }
+
+/* ── CACHE COL ── */
+.cache-col { display: flex; flex-direction: column; align-items: center; gap: 10px; flex-shrink: 0; }
+
+/* ── LEGEND ── */
+.legend { display: flex; gap: 20px; justify-content: center; font-size: 0.78rem; color: #666; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── FOOTER ── */
+footer { margin-top: 30px; padding-top: 15px; border-top: 1px solid #ddd; width: 100%; max-width: 980px; text-align: center; font-size: 0.9em; color: #666; }
+footer a { color: #0056b3; text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<h1>Cache Memory — Interactive Illustration</h1>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('no-cache')">Tab 1 — Without Cache</div>
+  <div class="tab"        onclick="switchTab('with-cache')">Tab 2 — With Cache</div>
+</div>
+
+<!-- ══════════════════════════════════════════ TAB 1 — WITHOUT CACHE -->
+<div id="tab-no-cache" class="tab-content active" style="width:100%;max-width:980px;">
+  <div class="simulator-container">
+    <div class="status-bar">
+      <span class="status-label">STATUS</span>
+      <span class="status-msg" id="nc-status">Press Start to begin the animation.</span>
+      <span class="round-badge" id="nc-round">—</span>
+      <button class="start-btn" id="nc-start-btn" onclick="startNC()">▶ Start</button>
+    </div>
+
+    <div class="scene">
+      <!-- CPU -->
+      <div class="cpu-box">
+        <div class="cpu-label">CPU</div>
+        <div class="cpu-icon">⚙️</div>
+        <div class="reg-display" id="nc-reg-addr">ADDR: —</div>
+        <div class="reg-display" id="nc-reg-data">DATA: —</div>
+      </div>
+
+      <!-- BUSES -->
+      <div class="bus-area">
+        <div class="bus-row">
+          <div class="bus-dir">→</div>
+          <div class="bus-track">
+            <div class="bus-packet addr" id="nc-addr-packet"></div>
+          </div>
+          <div class="bus-label" style="color:#f78166;">ADDR BUS</div>
+        </div>
+        <div class="bus-row">
+          <div class="bus-dir">←</div>
+          <div class="bus-track">
+            <div class="bus-packet data" id="nc-data-packet"></div>
+          </div>
+          <div class="bus-label" style="color:#e67e00;">DATA BUS</div>
+        </div>
+      </div>
+
+      <!-- MEMORY -->
+      <div class="mem-box">
+        <div class="mem-label">MAIN MEMORY</div>
+        <table class="mem-table">
+          <thead><tr><th>ADDR</th><th>DATA</th></tr></thead>
+          <tbody id="nc-mem-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#f78166"></div>Address Bus</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e67e00"></div>Data Bus</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#aaa"></div>Every access hits main memory — always slow</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ TAB 2 — WITH CACHE -->
+<div id="tab-with-cache" class="tab-content" style="width:100%;max-width:980px;">
+  <div class="simulator-container">
+    <div class="status-bar">
+      <span class="status-label">STATUS</span>
+      <span class="status-msg" id="wc-status">Press Start to begin the animation.</span>
+      <span class="round-badge" id="wc-round">—</span>
+      <button class="start-btn" id="wc-start-btn" onclick="startWC()">▶ Start</button>
+    </div>
+
+    <div class="scene">
+      <!-- CPU + CACHE -->
+      <div class="cache-col">
+        <div class="cpu-box">
+          <div class="cpu-label">CPU</div>
+          <div class="cpu-icon">⚙️</div>
+          <div class="reg-display" id="wc-reg-addr">ADDR: —</div>
+          <div class="reg-display" id="wc-reg-data">DATA: —</div>
+        </div>
+        <div class="event-badge" id="wc-badge"></div>
+        <div class="cache-box">
+          <div class="cache-label">L1 CACHE</div>
+          <table class="cache-table">
+            <thead><tr><th>ADDR</th><th>DATA</th></tr></thead>
+            <tbody id="wc-cache-body">
+              <tr data-addr="100"><td>—</td><td>—</td></tr>
+              <tr data-addr="101"><td>—</td><td>—</td></tr>
+              <tr data-addr="102"><td>—</td><td>—</td></tr>
+              <tr data-addr="103"><td>—</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BUSES -->
+      <div class="bus-area">
+        <div class="bus-row">
+          <div class="bus-dir">→</div>
+          <div class="bus-track">
+            <div class="bus-packet addr" id="wc-addr-packet"></div>
+          </div>
+          <div class="bus-label" style="color:#f78166;">ADDR BUS</div>
+        </div>
+        <div class="bus-row">
+          <div class="bus-dir">←</div>
+          <div class="bus-track">
+            <div class="bus-packet data" id="wc-data-packet"></div>
+          </div>
+          <div class="bus-label" style="color:#e67e00;">DATA BUS</div>
+        </div>
+      </div>
+
+      <!-- MEMORY -->
+      <div class="mem-box">
+        <div class="mem-label">MAIN MEMORY</div>
+        <table class="mem-table">
+          <thead><tr><th>ADDR</th><th>DATA</th></tr></thead>
+          <tbody id="wc-mem-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#f78166"></div>Address Bus</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e67e00"></div>Data Bus (slow — Cache Miss)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#28a745"></div>Cache Hit (fast)</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>Desenvolvido por prof. Afonso Miguel —
+    <a href="https://www.youtube.com/afmiguel" target="_blank">Canal YouTube</a>
+  </p>
+</footer>
+
+<script>
+// ── MEMORY DATA ───────────────────────────────────────────────────────────────
+const FULL_MEMORY = [
+  { addr: 95,  data: '0x3D' },
+  { addr: 96,  data: '0xB2' },
+  { addr: 97,  data: '0x8F' },
+  { addr: 98,  data: '0x54' },
+  { addr: 99,  data: '0x1A' },
+  { addr: 100, data: '0xA3' },
+  { addr: 101, data: '0x7F' },
+  { addr: 102, data: '0x2C' },
+  { addr: 103, data: '0xE1' },
+  { addr: 104, data: '0x66' },
+  { addr: 105, data: '0x9B' },
+  { addr: 106, data: '0xC7' },
+  { addr: 107, data: '0x4E' },
+  { addr: 108, data: '0xD0' },
+];
+
+const ACCESS_ADDRS = [100, 101, 102, 103];
+
+const SLOW    = 3000;
+const FAST    = 350;
+const PAUSE   = 700;
+const BETWEEN = 1200;
+
+// ── BUILD MEMORY TABLES ───────────────────────────────────────────────────────
+function buildMemTable(tbodyId) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = '';
+  for (const { addr, data } of FULL_MEMORY) {
+    const tr = document.createElement('tr');
+    tr.dataset.addr = addr;
+    if (!ACCESS_ADDRS.includes(addr)) tr.classList.add('inactive');
+    tr.innerHTML = `<td>${addr}</td><td>${data}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+buildMemTable('nc-mem-body');
+buildMemTable('wc-mem-body');
+
+// ── GENERATION COUNTERS ───────────────────────────────────────────────────────
+let ncGen = 0, wcGen = 0;
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function animatePacket(packet, track, fromLeft, durationMs, text, gen, getGen) {
+  return new Promise(resolve => {
+    if (gen !== getGen()) { resolve(); return; }
+    const trackW = track.clientWidth, pktW = 60;
+    const start = fromLeft ? -pktW : trackW;
+    const end   = fromLeft ? trackW : -pktW;
+
+    packet.textContent = text;
+    packet.style.transition = 'none';
+    packet.style.left = start + 'px';
+    packet.style.opacity = '1';
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (gen !== getGen()) { packet.style.opacity = '0'; resolve(); return; }
+      packet.style.transition = `left ${durationMs}ms linear`;
+      packet.style.left = end + 'px';
+      setTimeout(() => { packet.style.opacity = '0'; resolve(); }, durationMs);
+    }));
+  });
+}
+
+function highlightMemRow(tbodyId, addr) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.querySelectorAll('tr').forEach(r => r.classList.remove('active'));
+  const row = tbody.querySelector(`tr[data-addr="${addr}"]`);
+  if (row) row.classList.add('active');
+}
+
+function clearMemHighlight(tbodyId) {
+  document.getElementById(tbodyId).querySelectorAll('tr').forEach(r => r.classList.remove('active'));
+}
+
+function showBadge(badge, type, text) {
+  badge.textContent = text;
+  badge.className = `event-badge ${type} visible`;
+  void badge.offsetWidth; // force reflow to restart animation
+  badge.classList.add('blink');
+}
+
+function hideBadge(badge) {
+  badge.className = 'event-badge';
+}
+
+// ── RESETS ────────────────────────────────────────────────────────────────────
+function resetNC() {
+  document.getElementById('nc-status').textContent = 'Press Start to begin the animation.';
+  document.getElementById('nc-round').textContent = '—';
+  document.getElementById('nc-reg-addr').textContent = 'ADDR: —';
+  document.getElementById('nc-reg-addr').classList.remove('lit');
+  document.getElementById('nc-reg-data').textContent = 'DATA: —';
+  document.getElementById('nc-reg-data').classList.remove('lit');
+  document.getElementById('nc-addr-packet').style.opacity = '0';
+  document.getElementById('nc-data-packet').style.opacity = '0';
+  clearMemHighlight('nc-mem-body');
+  document.getElementById('nc-start-btn').disabled = false;
+}
+
+const wcCacheStore = {};
+
+function resetWC() {
+  document.getElementById('wc-status').textContent = 'Press Start to begin the animation.';
+  document.getElementById('wc-round').textContent = '—';
+  document.getElementById('wc-reg-addr').textContent = 'ADDR: —';
+  document.getElementById('wc-reg-addr').classList.remove('lit');
+  document.getElementById('wc-reg-data').textContent = 'DATA: —';
+  document.getElementById('wc-reg-data').classList.remove('lit');
+  document.getElementById('wc-addr-packet').style.opacity = '0';
+  document.getElementById('wc-data-packet').style.opacity = '0';
+  clearMemHighlight('wc-mem-body');
+  hideBadge(document.getElementById('wc-badge'));
+  document.getElementById('wc-cache-body').querySelectorAll('tr').forEach(r => {
+    r.cells[0].textContent = '—';
+    r.cells[1].textContent = '—';
+    r.classList.remove('filled', 'hit');
+  });
+  Object.keys(wcCacheStore).forEach(k => delete wcCacheStore[k]);
+  document.getElementById('wc-start-btn').disabled = false;
+}
+
+// ── NO-CACHE LOOP ─────────────────────────────────────────────────────────────
+function startNC() {
+  ncGen++;
+  document.getElementById('nc-start-btn').disabled = true;
+  noCacheLoop(ncGen);
+}
+
+async function noCacheLoop(gen) {
+  const status    = document.getElementById('nc-status');
+  const roundBdg  = document.getElementById('nc-round');
+  const regAddr   = document.getElementById('nc-reg-addr');
+  const regData   = document.getElementById('nc-reg-data');
+  const addrPkt   = document.getElementById('nc-addr-packet');
+  const dataPkt   = document.getElementById('nc-data-packet');
+  const addrTrack = addrPkt.parentElement;
+  const dataTrack = dataPkt.parentElement;
+  const accessed  = FULL_MEMORY.filter(m => ACCESS_ADDRS.includes(m.addr));
+  let round = 1;
+
+  while (gen === ncGen) {
+    roundBdg.textContent = `Round ${round}`;
+    for (const { addr, data } of accessed) {
+      if (gen !== ncGen) return;
+
+      regAddr.textContent = `ADDR: ${addr}`;
+      regAddr.classList.add('lit');
+      regData.textContent = 'DATA: —';
+      regData.classList.remove('lit');
+      status.textContent = `CPU → Address ${addr} on address bus...`;
+
+      await animatePacket(addrPkt, addrTrack, true, SLOW, `${addr}`, gen, () => ncGen);
+      if (gen !== ncGen) return;
+
+      highlightMemRow('nc-mem-body', addr);
+      status.textContent = `Memory reading address ${addr}... (slow)`;
+      await sleep(600); if (gen !== ncGen) return;
+
+      status.textContent = `Memory → ${data} on data bus...`;
+      await animatePacket(dataPkt, dataTrack, false, SLOW, data, gen, () => ncGen);
+      if (gen !== ncGen) return;
+
+      regData.textContent = `DATA: ${data}`;
+      regData.classList.add('lit');
+      status.textContent = `CPU received ${data} from address ${addr}`;
+      await sleep(PAUSE); if (gen !== ncGen) return;
+
+      clearMemHighlight('nc-mem-body');
+      regAddr.classList.remove('lit');
+      regData.classList.remove('lit');
+      await sleep(300); if (gen !== ncGen) return;
+    }
+    await sleep(BETWEEN);
+    round++;
+  }
+}
+
+// ── WITH-CACHE LOOP ───────────────────────────────────────────────────────────
+function startWC() {
+  wcGen++;
+  document.getElementById('wc-start-btn').disabled = true;
+  withCacheLoop(wcGen);
+}
+
+async function withCacheLoop(gen) {
+  const status    = document.getElementById('wc-status');
+  const roundBdg  = document.getElementById('wc-round');
+  const regAddr   = document.getElementById('wc-reg-addr');
+  const regData   = document.getElementById('wc-reg-data');
+  const addrPkt   = document.getElementById('wc-addr-packet');
+  const dataPkt   = document.getElementById('wc-data-packet');
+  const addrTrack = addrPkt.parentElement;
+  const dataTrack = dataPkt.parentElement;
+  const cacheBody = document.getElementById('wc-cache-body');
+  const badge     = document.getElementById('wc-badge');
+  const accessed  = FULL_MEMORY.filter(m => ACCESS_ADDRS.includes(m.addr));
+
+  function updateCacheRow(addr, data, highlight) {
+    const row = cacheBody.querySelector(`tr[data-addr="${addr}"]`);
+    if (!row) return;
+    row.cells[0].textContent = addr;
+    row.cells[1].textContent = data;
+    row.classList.remove('filled', 'hit');
+    if (highlight) row.classList.add(highlight);
+  }
+
+  function clearCacheHighlights() {
+    cacheBody.querySelectorAll('tr').forEach(r => {
+      r.classList.remove('hit');
+      if (r.cells[1].textContent !== '—') r.classList.add('filled');
+    });
+  }
+
+  let round = 1;
+
+  while (gen === wcGen) {
+    roundBdg.textContent = `Round ${round}`;
+
+    for (const { addr, data } of accessed) {
+      if (gen !== wcGen) return;
+
+      regAddr.textContent = `ADDR: ${addr}`;
+      regAddr.classList.add('lit');
+      regData.textContent = 'DATA: —';
+      regData.classList.remove('lit');
+      hideBadge(badge);
+      clearCacheHighlights();
+
+      const inCache = wcCacheStore[addr] !== undefined;
+
+      if (!inCache) {
+        // ── CACHE MISS ──
+        showBadge(badge, 'miss', 'Cache Miss');
+        status.textContent = `Cache miss — CPU → address bus → Memory...`;
+
+        await animatePacket(addrPkt, addrTrack, true, SLOW, `${addr}`, gen, () => wcGen);
+        if (gen !== wcGen) return;
+
+        highlightMemRow('wc-mem-body', addr);
+        status.textContent = `Memory reading ${addr}... (slow)`;
+        await sleep(600); if (gen !== wcGen) return;
+
+        status.textContent = `Memory → ${data} on data bus...`;
+        await animatePacket(dataPkt, dataTrack, false, SLOW, data, gen, () => wcGen);
+        if (gen !== wcGen) return;
+
+        wcCacheStore[addr] = data;
+        updateCacheRow(addr, data, 'filled');
+        status.textContent = `Cache stores [${addr}] = ${data}`;
+        await sleep(300); if (gen !== wcGen) return;
+
+      } else {
+        // ── CACHE HIT ──
+        showBadge(badge, 'hit', 'Cache Hit!');
+        status.textContent = `Cache hit! CPU gets ${data} from cache instantly.`;
+        updateCacheRow(addr, data, 'hit');
+        await sleep(FAST); if (gen !== wcGen) return;
+      }
+
+      regData.textContent = `DATA: ${data}`;
+      regData.classList.add('lit');
+      await sleep(PAUSE); if (gen !== wcGen) return;
+
+      clearMemHighlight('wc-mem-body');
+      clearCacheHighlights();
+      regAddr.classList.remove('lit');
+      regData.classList.remove('lit');
+      await sleep(300); if (gen !== wcGen) return;
+    }
+    await sleep(BETWEEN);
+    round++;
+  }
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+function switchTab(name) {
+  ncGen++; wcGen++;
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0 && name === 'no-cache') || (i === 1 && name === 'with-cache'));
+  });
+  document.getElementById('tab-no-cache').classList.toggle('active', name === 'no-cache');
+  document.getElementById('tab-with-cache').classList.toggle('active', name === 'with-cache');
+  if (name === 'no-cache') resetNC(); else resetWC();
+}
+</script>
+</body>
+</html>

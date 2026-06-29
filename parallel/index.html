@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n-key="pageTitle">Simulador de Barramento Paralelo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="language-selector">
+        <button id="lang-pt-br" data-lang="pt-br" title="Português Brasileiro">🇧🇷</button>
+        <button id="lang-en-us" data-lang="en-us" title="English (US)">🇺🇸</button>
+    </div>
+
+    <h1 data-i18n-key="pageTitle">Simulador de Barramento Paralelo</h1>
+    <div class="subtitle" data-i18n-key="parallelConfig">8 bits de dados (paralelo) + 1 bit de clock</div>
+
+    <div class="simulation-area">
+        <div class="device" id="sender">
+            <h2 data-i18n-key="senderTitle">Dispositivo Transmissor</h2>
+            
+            <label for="asciiInput" data-i18n-key="transmitLabel">Terminal de Transmissão (máx 3):</label>
+            <input type="text" id="asciiInput" maxlength="3" placeholder="">
+
+            <label for="binaryPreview" data-i18n-key="binaryLabel">Binário (8 bits/char):</label>
+            <div id="binaryPreview" class="preview-box">---</div>
+
+            <div class="control-buttons">
+                <button id="playButton" title="">▶️</button>
+                <button id="stepButton" title="">⏭️</button>
+            </div>
+
+            <div id="senderState" data-i18n-key-status="stateIdle">Estado: Idle</div>
+        </div>
+
+        <div class="bus-container">
+            <h3 data-i18n-key="busTitle">Barramento</h3>
+            <div class="bus-wire" id="clk-wire">
+                <span class="wire-label">CLK</span>
+                <span class="wire-value">0</span>
+            </div>
+            <div class="bus-wire" id="data-wire-7">
+                <span class="wire-label">D7 (MSB)</span>
+                <span class="wire-value">0</span>
+            </div>
+            <div class="bus-wire" id="data-wire-6">
+                <span class="wire-label">D6</span>
+                <span class="wire-value">0</span>
+            </div>
+            <div class="bus-wire" id="data-wire-5">
+                <span class="wire-label">D5</span>
+                <span class="wire-value">0</span>
+            </div>
+            <div class="bus-wire" id="data-wire-4">
+                <span class="wire-label">D4</span>
+                <span class="wire-value">0</span>
+            </div>
+            <div class="bus-wire" id="data-wire-3">
+                <span class="wire-label">D3</span>
+                <span class="wire-value">0</span>
+            </div>
+            <div class="bus-wire" id="data-wire-2">
+                <span class="wire-label">D2</span>
+                <span class="wire-value">0</span>
+            </div>
+            <div class="bus-wire" id="data-wire-1">
+                <span class="wire-label">D1</span>
+                <span class="wire-value">0</span>
+            </div>
+            <div class="bus-wire" id="data-wire-0">
+                <span class="wire-label">D0 (LSB)</span>
+                <span class="wire-value">0</span>
+            </div>
+
+            <div class="ground-wire"></div>
+            <div class="ground-label" data-i18n-key="gndLabel">GND Comum</div>
+        </div>
+        <div class="device" id="receiver">
+            <h2 data-i18n-key="receiverTitle">Dispositivo Receptor</h2>
+            <div id="receiverState" data-i18n-key-status="stateIdle">Estado: Idle</div>
+
+            <label id="receivedBitsLabel" data-i18n-key="receivedBinaryLabel">Dados Capturados (Binário):</label>
+            <div id="receivedData" class="preview-box">---</div>
+
+             <label id="interpretedDataLabel" data-i18n-key="receivedAsciiLabel">Dados Capturados (ASCII):</label>
+            <div id="interpretedData" class="preview-box">---</div>
+
+            <label id="receiverScreenLabel" data-i18n-key="receiverScreenLabel">Terminal de Recepção:</label>
+            <div id="receiverScreen" class="preview-box screen"></div>
+        </div>
+    </div>
+
+    <div id="logic-analyzer">
+        <h2 data-i18n-key="logicAnalyzerTitle">Analisador Lógico (Barramento Paralelo)</h2>
+        <canvas id="logicAnalyzerCanvas" width="1000" height="450">
+            Seu navegador não suporta o elemento Canvas.
+        </canvas>
+         <div class="control-buttons logic-analyzer-buttons">
+            <button id="clearLogicAnalyzerButton" data-i18n-key="clearLogicAnalyzer">Limpar Analisador</button>
+        </div>
+    </div>
+    <div class="footer">
+      <span data-i18n-key="developedBy">Desenvolvido por Prof. Afonso Miguel</span> - <a href="https://www.youtube.com/@afmiguel" target="_blank" rel="noopener noreferrer" data-i18n-key="youtubeLinkText">Canal YouTube</a>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

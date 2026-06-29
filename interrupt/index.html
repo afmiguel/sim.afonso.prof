@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n-key="pageTitle">Simulador de Interrupção</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #fd7e14;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --light-gray: #f0f2f5;
+            --dark-gray: #343a40;
+            --border-color: #ccc;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            background-color: var(--light-gray);
+            color: var(--dark-gray);
+        }
+        .language-selector {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+        .language-selector button {
+            background: none;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 5px 10px;
+            margin-left: 5px;
+            transition: background-color 0.2s;
+        }
+        .language-selector button:hover {
+            background-color: #e9ecef;
+        }
+        h1 {
+            color: var(--dark-gray);
+            margin-bottom: 20px;
+        }
+        .simulation-area {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            width: 100%;
+            max-width: 800px;
+            margin-top: 20px;
+        }
+        .flow-panel {
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .flow-panel h2 {
+            margin-top: 0;
+            color: var(--primary-color);
+        }
+        .flowchart {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        .flow-box {
+            border: 2px solid var(--dark-gray);
+            padding: 8px 15px;
+            min-width: 180px;
+            text-align: center;
+            border-radius: 25px;
+            transition: all 0.2s ease-in-out;
+            position: relative;
+            margin-bottom: 20px;
+            background-color: #fff;
+        }
+        .flow-box:not(:last-child)::after {
+            content: '↓';
+            position: absolute;
+            bottom: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            color: var(--dark-gray);
+        }
+        .flow-box.highlight {
+            background-color: var(--success-color);
+            color: white;
+            border-color: var(--success-color);
+        }
+        .flow-box.interrupt-highlight {
+            background-color: var(--danger-color);
+            color: white;
+            border-color: var(--danger-color);
+        }
+        #main-action-4 {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+        .controls button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            border: none;
+            color: white;
+            font-weight: bold;
+            min-width: 100px;
+            transition: background-color 0.3s;
+        }
+        #resetBtn { background-color: var(--primary-color); }
+        #irqBtn { background-color: var(--secondary-color); }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .flow-label {
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--primary-color);
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 15px;
+            width: 100%;
+            text-align: left;
+            padding-left: 10px;
+        }
+        .footer {
+            margin-top: 40px;
+            font-size: 14px;
+            color: #6c757d;
+        }
+        .footer a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="language-selector">
+        <button id="lang-pt-br" data-lang="pt-br" title="Português Brasileiro">🇧🇷</button>
+        <button id="lang-en-us" data-lang="en-us" title="English (US)">🇺🇸</button>
+    </div>
+    <h1 data-i18n-key="pageTitle">Simulador de Interrupção</h1>
+    <div class="simulation-area">
+        <div class="flow-panel" id="main-program-panel">
+            <h2 data-i18n-key="mainFlowTitle">Programa Principal</h2>
+            <div class="flowchart">
+                <div id="main" class="flow-box" data-i18n-key="boxMain">main</div>
+                <div id="config" class="flow-box" data-i18n-key="boxConfig">Configura</div>
+                <div id="config-int" class="flow-box" data-i18n-key="boxConfigInt">Configura Interrupção</div>
+                <div id="enable-int" class="flow-box" data-i18n-key="boxEnableInt">Habilita Interrupção</div>
+                <div class="flow-label" data-i18n-key="labelLoop">loop:</div>
+                <div id="main-action-1" class="flow-box" data-i18n-key="boxAction1">Ação 1</div>
+                <div id="main-action-2" class="flow-box" data-i18n-key="boxAction2">Ação 2</div>
+                <div id="main-action-3" class="flow-box" data-i18n-key="boxAction3">Ação 3</div>
+                <div id="main-action-4" class="flow-box" data-i18n-key="boxJmpLoop">jmp loop</div>
+            </div>
+            <div class="controls">
+                <button id="resetBtn" data-i18n-key="btnReset">Reset</button>
+                <button id="irqBtn" data-i18n-key="btnIrq" disabled>IRQ</button>
+            </div>
+        </div>
+        <div class="flow-panel" id="isr-panel">
+            <h2 data-i18n-key="isrFlowTitle">Rotina de Serviço de Interrupção (ISR)</h2>
+            <div class="flowchart">
+                <div id="isr-start" class="flow-box" data-i18n-key="boxIsrStart">ISR (Início)</div>
+                <div id="isr-action-1" class="flow-box" data-i18n-key="boxIsrAction1">Ação 1</div>
+                <div id="isr-action-2" class="flow-box" data-i18n-key="boxIsrAction2">Ação 2</div>
+                <div id="isr-action-3" class="flow-box" data-i18n-key="boxIsrAction3">Ação 3</div>
+                <div id="isr-return" class="flow-box" data-i18n-key="boxIsrReturn">Retorna</div>
+            </div>
+        </div>
+    </div>
+    <div class="footer">
+        <span data-i18n-key="developedBy">Desenvolvido por Prof. Afonso Miguel</span> - 
+        <a href="https://www.youtube.com/@AfonsoMiguel" target="_blank" rel="noopener noreferrer" data-i18n-key="youtubeLinkText">Canal YouTube</a>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Objeto de traduções (inalterado)
+    const translations = { 'pt-br': { pageTitle: "Simulador de Interrupção", mainFlowTitle: "Programa Principal", isrFlowTitle: "Rotina de Serviço de Interrupção (ISR)", boxMain: "main", boxConfig: "Configura", boxConfigInt: "Configura Interrupção", boxEnableInt: "Habilita Interrupção", labelLoop: "loop:", boxAction1: "Ação 1", boxAction2: "Ação 2", boxAction3: "Ação 3", boxJmpLoop: "jmp loop", boxIsrStart: "ISR (Início)", boxIsrAction1: "Ação 1", boxIsrAction2: "Ação 2", boxIsrAction3: "Ação 3", boxIsrReturn: "Retorna", btnReset: "Reset", btnIrq: "IRQ", developedBy: "Desenvolvido por Prof. Afonso Miguel", youtubeLinkText: "Canal YouTube" }, 'en-us': { pageTitle: "Interrupt Simulator", mainFlowTitle: "Main Program", isrFlowTitle: "Interrupt Service Routine (ISR)", boxMain: "main", boxConfig: "Setup", boxConfigInt: "Setup Interrupt", boxEnableInt: "Enable Interrupt", labelLoop: "loop:", boxAction1: "Action 1", boxAction2: "Action 2", boxAction3: "Action 3", boxJmpLoop: "jmp loop", boxIsrStart: "ISR (Start)", boxIsrAction1: "Action 1", boxIsrAction2: "Action 2", boxIsrAction3: "Action 3", boxIsrReturn: "Return", btnReset: "Reset", btnIrq: "IRQ", developedBy: "Developed by Prof. Afonso Miguel", youtubeLinkText: "YouTube Channel" } };
+    
+    // Função de linguagem (inalterada)
+    const setLanguage = (lang) => { document.documentElement.lang = lang; document.querySelectorAll('[data-i18n-key]').forEach(el => { const key = el.getAttribute('data-i18n-key'); el.innerText = translations[lang][key]; }); };
+    document.getElementById('lang-pt-br').addEventListener('click', () => setLanguage('pt-br'));
+    document.getElementById('lang-en-us').addEventListener('click', () => setLanguage('en-us'));
+    
+    // Elementos e configuração do simulador
+    const resetBtn = document.getElementById('resetBtn');
+    const irqBtn = document.getElementById('irqBtn');
+    const mainFlowIds = ['config', 'config-int', 'enable-int', 'main-action-1', 'main-action-2', 'main-action-3', 'main-action-4'];
+    const mainLoopStartIndex = 3;
+    const isrFlowIds = ['isr-start', 'isr-action-1', 'isr-action-2', 'isr-action-3', 'isr-return'];
+    const executionSpeed = 1000;
+
+    // Variáveis de estado
+    let currentMainIndex = 0;
+    let isInterrupted = false;
+    const allBoxes = document.querySelectorAll('.flow-box');
+
+    // Funções de visualização
+    function resetHighlight() { allBoxes.forEach(box => box.classList.remove('highlight', 'interrupt-highlight')); }
+    function highlightBox(id, highlightClass = 'highlight') { const element = document.getElementById(id); if (element) element.classList.add(highlightClass); }
+
+    // Função de execução do loop principal (inalterada)
+    function executeMainStep() {
+        if (isInterrupted) return;
+
+        irqBtn.disabled = currentMainIndex < mainLoopStartIndex;
+        resetHighlight();
+        highlightBox(mainFlowIds[currentMainIndex]);
+
+        currentMainIndex++;
+        if (currentMainIndex >= mainFlowIds.length) {
+            currentMainIndex = mainLoopStartIndex;
+        }
+    }
+
+    // Função de execução da ISR (inalterada)
+    async function executeIsrFlow() {
+        isInterrupted = true;
+        irqBtn.disabled = true;
+
+        await new Promise(resolve => setTimeout(resolve, executionSpeed));
+        resetHighlight();
+
+        for (const id of isrFlowIds) {
+            highlightBox(id, 'interrupt-highlight');
+            await new Promise(resolve => setTimeout(resolve, executionSpeed));
+            document.getElementById(id).classList.remove('interrupt-highlight');
+        }
+        isInterrupted = false;
+    }
+
+    // --- NOVA LÓGICA DE CONTROLE ---
+
+    // 1. O botão Reset agora simplesmente recarrega a página.
+    resetBtn.addEventListener('click', () => {
+        location.reload();
+    });
+
+    // 2. O botão IRQ funciona como antes.
+    irqBtn.addEventListener('click', () => {
+        if (isInterrupted) return;
+        executeIsrFlow();
+    });
+
+    // 3. Define o idioma inicial e AUTO-INICIA a simulação.
+    setLanguage('pt-br');
+    setInterval(executeMainStep, executionSpeed);
+});
+</script>
+
+</body>
+</html>

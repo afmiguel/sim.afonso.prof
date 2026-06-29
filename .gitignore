@@ -1,0 +1,5 @@
+*.zip
+*.old.zip
+*_old.js
+.DS_Store
+.htaccess.phpupgrader.*

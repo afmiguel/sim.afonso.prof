@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n-key="pageTitle">Simulador de Multitarefa</title>
+    <style>
+        body { position: relative; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; padding-top: 60px; background-color: #f4f4f4; min-width: 600px; }
+        h1, h2, p { color: #333; text-align: center; }
+        .controls-area { display: flex; flex-direction: column; align-items: center; gap: 15px; margin-bottom: 20px; width: 90%; max-width: 1000px; }
+        .mode-selector { background-color: #e9ecef; padding: 15px 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); width: 100%; box-sizing: border-box; text-align: center; }
+        .mode-selector strong { display: block; margin-bottom: 10px; }
+        .mode-selector label { margin: 0 10px 0 3px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+        .mode-selector input[type="radio"] { cursor: pointer; vertical-align: middle; }
+        #current-mode-display { font-weight: bold; color: #0056b3; margin-top: 10px; }
+        #global-timer { font-size: 1.3em; font-weight: bold; color: #dc3545; background-color: #fff; padding: 10px 20px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); min-width: 200px; text-align: center; }
+        .timeslice-slider-container { background-color: #e9ecef; padding: 10px 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); width: 100%; box-sizing: border-box; text-align: center; margin-top: 5px; display: none; }
+        .timeslice-slider-container label { font-weight: 500; color: #333; }
+        .timeslice-slider-container input[type="range"] { width: 50%; vertical-align: middle; margin-left: 10px; }
+        .container { display: flex; justify-content: space-around; width: 90%; max-width: 1000px; background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .process-column { flex: 1; margin: 0 10px; text-align: center; padding: 15px; border: 1px solid #ddd; border-radius: 5px; background-color: #fafafa; display: flex; flex-direction: column; justify-content: space-between; min-height: 150px; }
+        .process-column h3 { font-size: 1.1em; margin-bottom: 15px; color: #555; }
+        button { padding: 10px 15px; font-size: 0.9em; cursor: pointer; border: none; border-radius: 4px; background-color: #007bff; color: white; transition: background-color 0.3s ease, color 0.3s ease; margin-bottom: 15px; min-height: 45px; line-height: 1.4; width: 100%; box-sizing: border-box; }
+        button:disabled { background-color: #cccccc; color: #666666; cursor: not-allowed; }
+        button:not(:disabled):hover { background-color: #0056b3; }
+        button.completed { background-color: #28a745; color: white; cursor: default; }
+        .progress-container { width: 100%; background-color: #e9ecef; border-radius: .25rem; height: 20px; overflow: hidden; margin-top: auto; }
+        .progress-bar { width: 0%; height: 100%; background-color: #ffc107; color: #333; text-align: center; line-height: 20px; font-size: 0.8em; font-weight: bold; white-space: nowrap; transition: width 0.05s linear; }
+        .progress-bar.done { background-color: #28a745; color: white; }
+        .process-status { font-size: 0.9em; color: #666; margin-top: 8px; min-height: 1.2em; font-weight: 500; }
+        .process-status.running { color: #007bff; font-weight: bold; }
+        #final-status { margin-top: 20px; font-size: 1.2em; font-weight: bold; color: #28a745; min-height: 1.5em; }
+        .language-selector { position: absolute; top: 10px; right: 20px; display: flex; gap: 5px; z-index: 10; font-size: 1.8em; line-height: 1; }
+        .flag-emoji { cursor: pointer; padding: 0 3px; border: 2px solid transparent; border-radius: 4px; transition: opacity 0.3s ease, border-color 0.3s ease, transform 0.2s ease; display: inline-block; user-select: none; }
+        .flag-emoji.inactive { opacity: 0.4; }
+        .flag-emoji:not(.inactive) { border-color: #0056b3; }
+        .flag-emoji:hover { opacity: 1.0; transform: scale(1.1); }
+    </style>
+</head>
+<body>
+    <div class="language-selector">
+        <span class="flag-emoji" id="flag-pt" data-lang="pt" title="Português">🇧🇷</span>
+        <span class="flag-emoji" id="flag-en" data-lang="en" title="English">🇬🇧</span>
+    </div>
+    <h1 data-i18n-key="mainTitle">Simulador de Multitarefa</h1>
+    <p data-i18n-key="introText">Selecione o modo de execução e inicie os processos. Observe o tempo total e o desempenho.</p>
+    <div class="controls-area">
+        <div class="mode-selector">
+            <strong data-i18n-key="modeTitle">Modo de Execução:</strong>
+            <div>
+                <input type="radio" id="mode-sequential" name="execution-mode" value="sequential" checked>
+                <label for="mode-sequential" data-i18n-key="modeLabelSequential">Monotarefa</label>
+                <input type="radio" id="mode-singlecore" name="execution-mode" value="singlecore">
+                <label for="mode-singlecore" data-i18n-key="modeLabelSingleCore">Multitarefa (Single-core)</label>
+                <input type="radio" id="mode-multicore" name="execution-mode" value="multicore">
+                <label for="mode-multicore" data-i18n-key="modeLabelMultiCore">Multitarefa (Quad-core)</label>
+            </div>
+            <div id="current-mode-display">Modo Atual: Monotarefa</div>
+        </div>
+        <div class="timeslice-slider-container">
+            <label for="timeslice-slider"><span data-i18n-key="timeSliceLabel">Intervalo (Time Slice):</span> <span id="timeslice-value">200</span>ms</label>
+            <input type="range" id="timeslice-slider" min="50" max="1000" step="50" value="200">
+        </div>
+        <div id="global-timer">Tempo Total: 0.0s</div>
+    </div>
+    <div class="container">
+         <div class="process-column">
+            <div><h3 id="title-proc-1">Processo 1</h3><button id="btn-proc-1">Iniciar Processo 1</button></div>
+            <div class="progress-container"><div class="progress-bar" id="bar-proc-1">0%</div></div>
+            <div class="process-status" id="status-proc-1"></div>
+        </div>
+        <div class="process-column">
+             <div><h3 id="title-proc-2">Processo 2</h3><button id="btn-proc-2">Iniciar Processo 2</button></div>
+            <div class="progress-container"><div class="progress-bar" id="bar-proc-2">0%</div></div>
+            <div class="process-status" id="status-proc-2"></div>
+        </div>
+        <div class="process-column">
+             <div><h3 id="title-proc-3">Processo 3</h3><button id="btn-proc-3">Iniciar Processo 3</button></div>
+            <div class="progress-container"><div class="progress-bar" id="bar-proc-3">0%</div></div>
+            <div class="process-status" id="status-proc-3"></div>
+        </div>
+        <div class="process-column">
+             <div><h3 id="title-proc-4">Processo 4</h3><button id="btn-proc-4">Iniciar Processo 4</button></div>
+            <div class="progress-container"><div class="progress-bar" id="bar-proc-4">0%</div></div>
+            <div class="process-status" id="status-proc-4"></div>
+        </div>
+    </div>
+    <div id="final-status"></div>
+
+    <script>
+        // --- Elementos DOM ---
+        const buttons = { 1: document.getElementById('btn-proc-1'), 2: document.getElementById('btn-proc-2'), 3: document.getElementById('btn-proc-3'), 4: document.getElementById('btn-proc-4') };
+        const progressBars = { 1: document.getElementById('bar-proc-1'), 2: document.getElementById('bar-proc-2'), 3: document.getElementById('bar-proc-3'), 4: document.getElementById('bar-proc-4') };
+        const processStatuses = { 1: document.getElementById('status-proc-1'), 2: document.getElementById('status-proc-2'), 3: document.getElementById('status-proc-3'), 4: document.getElementById('status-proc-4') };
+        const finalStatus = document.getElementById('final-status');
+        const modeRadios = document.querySelectorAll('input[name="execution-mode"]');
+        const modeDisplay = document.getElementById('current-mode-display');
+        const timerDisplay = document.getElementById('global-timer');
+        const flagPT = document.getElementById('flag-pt');
+        const flagEN = document.getElementById('flag-en');
+        const processTitles = { 1: document.getElementById('title-proc-1'), 2: document.getElementById('title-proc-2'), 3: document.getElementById('title-proc-3'), 4: document.getElementById('title-proc-4') };
+        const timesliceSlider = document.getElementById('timeslice-slider');
+        const timesliceValue = document.getElementById('timeslice-value');
+        const timesliceContainer = document.querySelector('.timeslice-slider-container');
+
+        // --- Estado da Aplicação ---
+        let currentMode = 'sequential';
+        let currentLanguage = 'pt';
+        let currentTimeSlice = 200;
+        let processCompleted = { 1: false, 2: false, 3: false, 4: false };
+        let processActive = { 1: false, 2: false, 3: false, 4: false };
+        let processIntervalIds = { 1: null, 2: null, 3: null, 4: null };
+        let processAccumulatedProgress = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        let processSpeedFactor = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        let processCpu = { 1: null, 2: null, 3: null, 4: null };
+        let isSequentialBlocked = false;
+        let globalTimerIntervalId = null;
+        let globalTimerStartTime = 0;
+        let isGlobalTimerRunning = false;
+        let finalElapsedMs = null;
+        let schedulerIntervalId = null;
+        let singleCoreNextProcessIndex = 0;
+
+        // --- Constantes ---
+        const BASE_DURATION_MS = 5000;
+        const UPDATE_INTERVAL_MS = 50;
+        const TIMER_UPDATE_INTERVAL_MS = 100;
+        const NUM_CORES = 4;
+
+        // --- Objeto de Traduções ---
+        const translations = {
+            'pt': { 
+                'pageTitle': "Simulador de Multitarefa", 
+                'mainTitle': "Simulador de Multitarefa", 
+                'introText': "Selecione o modo de execução e inicie os processos. Observe o tempo total e o desempenho.", 
+                'modeTitle': "Modo de Execução:", 
+                'modeLabelSequential': "Monotarefa", 
+                'modeLabelSingleCore': "Multitarefa (Single-core)", 
+                'modeLabelMultiCore': "Multitarefa (Quad-core)", 
+                'currentModePrefix': "Modo Atual:", 
+                'timerPrefix': "Tempo Total:", 
+                'processTitlePrefix': "Processo", 
+                'btnStart': "Iniciar", 
+                'btnProgress': "Processando", 
+                'btnComplete': "Concluído", 
+                'finalMessage': "Todos os processos foram concluídos!",
+                'statusReady': "Pronto",
+                'statusRunning': "Executando na CPU {cpu}",
+                'statusCompleted': "Concluído",
+                'timeSliceLabel': "Intervalo (Time Slice):"
+            },
+            'en': { 
+                'pageTitle': "Multitasking Simulator", 
+                'mainTitle': "Multitasking Simulator", 
+                'introText': "Select the execution mode and start the processes. Observe the total time and performance.", 
+                'modeTitle': "Execution Mode:", 
+                'modeLabelSequential': "Single-task", 
+                'modeLabelSingleCore': "Multi-task (Single-core)", 
+                'modeLabelMultiCore': "Multi-task (Quad-core)", 
+                'currentModePrefix': "Current Mode:", 
+                'timerPrefix': "Total Time:", 
+                'processTitlePrefix': "Process", 
+                'btnStart': "Start", 
+                'btnProgress': "Processing", 
+                'btnComplete': "Completed", 
+                'finalMessage': "All processes have been completed!",
+                'statusReady': "Ready",
+                'statusRunning': "Running on CPU {cpu}",
+                'statusCompleted': "Completed",
+                'timeSliceLabel': "Time Slice Interval:"
+            }
+        };
+
+        // --- Funções de Internacionalização ---
+        function setLanguage(lang) {
+            if (!translations[lang]) return;
+            currentLanguage = lang; document.documentElement.lang = lang;
+            document.querySelectorAll('[data-i18n-key]').forEach(element => {
+                const key = element.getAttribute('data-i18n-key');
+                if (translations[lang][key]) {
+                    const target = (element.dataset.i18nTarget) ? element.querySelector(element.dataset.i18nTarget) : element;
+                    if (target) {
+                         if (target.tagName === 'TITLE') document.title = translations[lang][key];
+                         else target.textContent = translations[lang][key];
+                    }
+                }
+            });
+            updateModeDisplay(); updateTimerDisplay(); updateProcessTitles(); updateButtonStates(); updateAllProcessStatuses();
+            if (finalStatus.textContent !== '') finalStatus.textContent = translations[currentLanguage].finalMessage;
+            flagPT.classList.toggle('inactive', lang !== 'pt');
+            flagEN.classList.toggle('inactive', lang !== 'en');
+        }
+        function updateProcessTitles() { for (let i = 1; i <= 4; i++) { if (processTitles[i]) { processTitles[i].textContent = `${translations[currentLanguage].processTitlePrefix} ${i}`; } } }
+        function updateModeDisplay() { const selectedModeRadio = document.querySelector('input[name="execution-mode"]:checked'); let modeKey = 'modeLabelSequential'; if (selectedModeRadio) { if (selectedModeRadio.value === 'singlecore') modeKey = 'modeLabelSingleCore'; else if (selectedModeRadio.value === 'multicore') modeKey = 'modeLabelMultiCore'; } const translatedModeName = translations[currentLanguage][modeKey] || currentMode; modeDisplay.textContent = `${translations[currentLanguage].currentModePrefix} ${translatedModeName}`; }
+
+        // --- Funções do Cronômetro Global ---
+        function updateTimerDisplay() {
+            const prefix = translations[currentLanguage] ? translations[currentLanguage].timerPrefix : "Tempo Total:";
+            let timeString = finalElapsedMs !== null ? `${(finalElapsedMs / 1000).toFixed(1)}s` : "0.0s";
+            if (isGlobalTimerRunning) {
+                const elapsedMs = Date.now() - globalTimerStartTime;
+                timeString = `${(elapsedMs / 1000).toFixed(1)}s`;
+            }
+            timerDisplay.textContent = `${prefix} ${timeString}`;
+        }
+        function startGlobalTimer() {
+            if (isGlobalTimerRunning) return;
+            isGlobalTimerRunning = true;
+            globalTimerStartTime = Date.now();
+            finalElapsedMs = null;
+            clearInterval(globalTimerIntervalId);
+            globalTimerIntervalId = setInterval(updateTimerDisplay, TIMER_UPDATE_INTERVAL_MS);
+            updateTimerDisplay();
+        }
+        function stopGlobalTimer() {
+            if (!isGlobalTimerRunning) return;
+            clearInterval(globalTimerIntervalId);
+            isGlobalTimerRunning = false;
+            finalElapsedMs = Date.now() - globalTimerStartTime;
+            updateTimerDisplay();
+        }
+        function resetGlobalTimer() {
+            clearInterval(globalTimerIntervalId);
+            isGlobalTimerRunning = false; globalTimerStartTime = 0; finalElapsedMs = null;
+            updateTimerDisplay();
+        }
+
+        // --- Funções de Gerenciamento de Processos e CPU ---
+        function scheduler() {
+            const activeProcesses = Object.keys(processActive).map(Number).filter(n => !processCompleted[n] && processActive[n]);
+
+            activeProcesses.forEach(pNum => { processSpeedFactor[pNum] = 0; processCpu[pNum] = null; });
+
+            if (currentMode === 'singlecore') {
+                if (activeProcesses.length > 0) {
+                    singleCoreNextProcessIndex %= activeProcesses.length;
+                    const processToRun = activeProcesses[singleCoreNextProcessIndex];
+                    processSpeedFactor[processToRun] = 1.0; 
+                    processCpu[processToRun] = 1;
+                    singleCoreNextProcessIndex++;
+                }
+            } else if (currentMode === 'multicore') {
+                const cores = NUM_CORES;
+                if (activeProcesses.length <= cores) {
+                    activeProcesses.forEach((pNum, index) => { processSpeedFactor[pNum] = 1.0; processCpu[pNum] = index + 1; });
+                } else {
+                    const speedShare = cores / activeProcesses.length;
+                    activeProcesses.forEach((pNum, index) => { processSpeedFactor[pNum] = speedShare; processCpu[pNum] = (index % cores) + 1; });
+                }
+            }
+            updateAllProcessStatuses();
+        }
+
+        function updateAllProcessStatuses() { for (let i = 1; i <= 4; i++) updateProcessStatus(i); }
+
+        function updateProcessStatus(processNumber) {
+            const statusEl = processStatuses[processNumber];
+            const lang = translations[currentLanguage];
+            statusEl.classList.remove('running');
+            if (processCompleted[processNumber]) {
+                statusEl.textContent = lang.statusCompleted;
+            } else if (processActive[processNumber]) {
+                if (processCpu[processNumber] !== null) {
+                    statusEl.textContent = lang.statusRunning.replace('{cpu}', processCpu[processNumber]);
+                    statusEl.classList.add('running');
+                } else {
+                    statusEl.textContent = lang.statusReady;
+                }
+            } else {
+                statusEl.textContent = '';
+            }
+        }
+
+        function updateButtonStates() {
+            const langTexts = translations[currentLanguage];
+            for (let i = 1; i <= 4; i++) {
+                const btn = buttons[i];
+                const isCompleted = processCompleted[i];
+                let shouldBeDisabled = false;
+                if (isCompleted) {
+                    shouldBeDisabled = true; btn.classList.add('completed');
+                    btn.textContent = `${langTexts.processTitlePrefix} ${i} ${langTexts.btnComplete}`;
+                    progressBars[i].classList.add('done');
+                } else if (processActive[i]) {
+                    shouldBeDisabled = true; btn.textContent = `${langTexts.btnProgress} ${i}...`;
+                    btn.classList.remove('completed'); progressBars[i].classList.remove('done');
+                } else {
+                    btn.textContent = `${langTexts.btnStart} ${langTexts.processTitlePrefix} ${i}`;
+                    btn.classList.remove('completed'); progressBars[i].classList.remove('done');
+                    if (currentMode === 'sequential' && isSequentialBlocked) shouldBeDisabled = true;
+                }
+                btn.disabled = shouldBeDisabled;
+            }
+        }
+
+        function simulateProcess(processNumber) {
+            if (processActive[processNumber] || processCompleted[processNumber]) return;
+            if (currentMode === 'sequential' && isSequentialBlocked) return;
+            if (!Object.values(processActive).some(v => v) && !Object.values(processCompleted).some(v => v)) startGlobalTimer();
+
+            processActive[processNumber] = true;
+            processAccumulatedProgress[processNumber] = 0;
+            
+            if (currentMode === 'sequential') {
+                isSequentialBlocked = true; processSpeedFactor[processNumber] = 1.0; processCpu[processNumber] = 1;
+                updateProcessStatus(processNumber);
+            } else if (currentMode === 'multicore') {
+                scheduler();
+            } else {
+                updateProcessStatus(processNumber);
+            }
+            updateButtonStates();
+
+            const progressBar = progressBars[processNumber];
+            progressBar.style.width = `0%`; progressBar.textContent = `0%`; progressBar.classList.remove('done');
+
+            clearInterval(processIntervalIds[processNumber]);
+            processIntervalIds[processNumber] = setInterval(() => {
+                if (!processActive[processNumber]) { clearInterval(processIntervalIds[processNumber]); return; }
+                if (processSpeedFactor[processNumber] > 0) {
+                    const progressIncrement = (UPDATE_INTERVAL_MS / BASE_DURATION_MS) * processSpeedFactor[processNumber] * 100;
+                    processAccumulatedProgress[processNumber] += progressIncrement;
+                }
+                const currentProgress = Math.min(100, Math.round(processAccumulatedProgress[processNumber]));
+                progressBar.style.width = `${currentProgress}%`; progressBar.textContent = `${currentProgress}%`;
+
+                if (currentProgress >= 100) {
+                    clearInterval(processIntervalIds[processNumber]);
+                    processActive[processNumber] = false; processCompleted[processNumber] = true;
+                    if (currentMode === 'sequential') {
+                        isSequentialBlocked = false;
+                    } else if (currentMode === 'multicore') {
+                        scheduler();
+                    }
+                    updateButtonStates(); updateProcessStatus(processNumber);
+                    if (Object.values(processCompleted).every(v => v)) {
+                        stopGlobalTimer();
+                        clearInterval(schedulerIntervalId); schedulerIntervalId = null;
+                    }
+                }
+            }, UPDATE_INTERVAL_MS);
+        }
+
+        function restartSchedulerInterval() {
+            clearInterval(schedulerIntervalId);
+            schedulerIntervalId = null;
+            if (currentMode === 'singlecore') {
+                schedulerIntervalId = setInterval(scheduler, currentTimeSlice);
+            }
+        }
+
+        function resetSimulation() {
+            Object.values(processIntervalIds).forEach(id => clearInterval(id));
+            clearInterval(schedulerIntervalId); schedulerIntervalId = null;
+            resetGlobalTimer();
+            processCompleted = { 1: false, 2: false, 3: false, 4: false };
+            processActive = { 1: false, 2: false, 3: false, 4: false };
+            processAccumulatedProgress = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            processSpeedFactor = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            processCpu = { 1: null, 2: null, 3: null, 4: null };
+            isSequentialBlocked = false; singleCoreNextProcessIndex = 0;
+            Object.keys(buttons).forEach(numStr => {
+                const num = parseInt(numStr);
+                buttons[num].classList.remove('completed'); buttons[num].disabled = false;
+                progressBars[num].style.width = '0%'; progressBars[num].textContent = '0%'; progressBars[num].classList.remove('done');
+                processStatuses[num].textContent = '';
+            });
+            finalStatus.textContent = '';
+            updateProcessTitles(); updateButtonStates(); updateModeDisplay();
+        }
+
+        function handleModeChange(event) {
+            const newMode = event.target.value;
+            if (newMode !== currentMode) {
+                currentMode = newMode;
+                updateModeDisplay();
+                resetSimulation();
+            }
+            timesliceContainer.style.display = (newMode === 'singlecore') ? 'block' : 'none';
+            restartSchedulerInterval();
+        }
+
+        // --- Inicialização ---
+        timesliceSlider.addEventListener('input', (event) => {
+            currentTimeSlice = parseInt(event.target.value);
+            timesliceValue.textContent = currentTimeSlice;
+            restartSchedulerInterval();
+        });
+        Object.keys(buttons).forEach(numStr => { buttons[numStr].addEventListener('click', () => simulateProcess(parseInt(numStr))); });
+        modeRadios.forEach(radio => { radio.addEventListener('change', handleModeChange); });
+        flagPT.addEventListener('click', () => setLanguage('pt'));
+        flagEN.addEventListener('click', () => setLanguage('en'));
+        currentMode = document.querySelector('input[name="execution-mode"]:checked').value;
+        setLanguage(currentLanguage);
+        handleModeChange({target: document.querySelector(`input[value="${currentMode}"]`)});
+    </script>
+</body>
+</html>

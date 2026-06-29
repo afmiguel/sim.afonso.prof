@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Código de Ofuscação (C/Rust)</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f4f7f9; color: #333; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { max-width: 800px; width: 100%; background-color: #fff; padding: 25px 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1, h2 { color: #2c3e50; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px; margin-top: 0; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; }
+        input[type="text"] { width: calc(100% - 22px); padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        .method-selector label { display: block; margin-bottom: 5px; font-weight: normal; }
+        button { background-color: #3498db; color: white; padding: 12px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: 600; transition: background-color 0.3s; }
+        button:hover { background-color: #2980b9; }
+        #output { margin-top: 30px; display: none; }
+        .code-container { margin-bottom: 20px; }
+        pre { background-color: #2d2d2d; color: #f1f1f1; padding: 20px; border-radius: 5px; white-space: pre-wrap; word-wrap: break-word; position: relative; }
+        code { font-family: "Courier New", Courier, monospace; font-size: 14px; }
+        .copy-button { position: absolute; top: 10px; right: 10px; background-color: #555; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+        .copy-button:hover { background-color: #777; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Gerador de Ofuscação Lógica</h1>
+        
+        <div class="form-group">
+            <label for="passwordInput">String para Ofuscar</label>
+            <input type="text" id="passwordInput" placeholder="S3NH@_MUITO_S3CR3T@_2025" value="S3NH@_MUITO_S3CR3T@_2025">
+        </div>
+        
+        <div class="form-group">
+            <label for="keyInput">Chave (1 caractere ou número de 0 a 255)</label>
+            <input type="text" id="keyInput" placeholder="Ex: K ou 85" value="K">
+        </div>
+
+        <div class="form-group method-selector">
+            <label>Método de Implementação do XOR:</label>
+            <label for="methodOp"><input type="radio" id="methodOp" name="method" value="operator" checked> Operador Bitwise (A ^ B)</label>
+            <label for="methodSOP"><input type="radio" id="methodSOP" name="method" value="sop"> Lógica de Soma de Produtos (AB' + A'B)</label>
+            <label for="methodPOS"><input type="radio" id="methodPOS" name="method" value="pos"> Lógica de Produto de Somas ((A'+B') . (A+B))</label>
+        </div>
+        
+        <button onclick="generateCode()">Gerar Código</button>
+        
+        <div id="output">
+            <div class="code-container">
+                <h2 id="outputTitleC">Código Gerado (C/C++)</h2>
+                <pre><button class="copy-button" onclick="copyCode('cCodeOutput')">Copiar</button><code id="cCodeOutput"></code></pre>
+            </div>
+            <div class="code-container">
+                <h2 id="outputTitleRust">Código Gerado (Rust)</h2>
+                <pre><button class="copy-button" onclick="copyCode('rustCodeOutput')">Copiar</button><code id="rustCodeOutput"></code></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function generateCode() {
+            const password = document.getElementById('passwordInput').value;
+            const key = document.getElementById('keyInput').value;
+            const selectedMethod = document.querySelector('input[name="method"]:checked').value;
+
+            if (!password || !key) { alert("Por favor, preencha todos os campos."); return; }
+
+            let xorKey;
+            const parsedKey = parseInt(key, 10);
+            if (!isNaN(parsedKey) && parsedKey >= 0 && parsedKey <= 255) { xorKey = parsedKey; } 
+            else { xorKey = key.charCodeAt(0); }
+            
+            const obfuscatedBytes = [];
+            for (let i = 0; i < password.length; i++) {
+                obfuscatedBytes.push(password.charCodeAt(i) ^ xorKey);
+            }
+
+            const hexByteArray = obfuscatedBytes.map(byte => '0x' + ('00' + byte.toString(16).toUpperCase()).slice(-2));
+
+            let cDecryptionLogic, rustDecryptionLogic;
+
+            switch (selectedMethod) {
+                case 'sop':
+                    cDecryptionLogic = `decryptedPassword[i] = (obfuscatedPassword[i] & ~key) | (~obfuscatedPassword[i] & key);`;
+                    rustDecryptionLogic = `(byte & !KEY) | (!byte & KEY)`;
+                    break;
+                case 'pos':
+                    cDecryptionLogic = `decryptedPassword[i] = (~obfuscatedPassword[i] | ~key) & (obfuscatedPassword[i] | key);`;
+                    rustDecryptionLogic = `(!byte | !KEY) & (byte | KEY)`;
+                    break;
+                default: // 'operator'
+                    cDecryptionLogic = `decryptedPassword[i] = obfuscatedPassword[i] ^ key;`;
+                    rustDecryptionLogic = `byte ^ KEY`;
+            }
+
+            const cCode = `
+const char* getDecryptedPassword() {
+    unsigned char obfuscatedPassword[] = { ${hexByteArray.join(', ')} };
+    const unsigned char key = 0x${xorKey.toString(16).toUpperCase()};
+    static char decryptedPassword[${password.length + 1}];
+    const int passwordLength = sizeof(obfuscatedPassword);
+
+    for (int i = 0; i < passwordLength; i++) {
+        ${cDecryptionLogic}
+    }
+    decryptedPassword[passwordLength] = '\\0';
+    return decryptedPassword;
+}`;
+            
+            const rustCode = `
+fn get_decrypted_password() -> String {
+    let obfuscated_password: &[u8] = &[${hexByteArray.join(', ')}];
+    const KEY: u8 = 0x${xorKey.toString(16).toUpperCase()};
+
+    let decrypted_bytes: Vec<u8> = obfuscated_password
+        .iter()
+        .map(|&byte| ${rustDecryptionLogic})
+        .collect();
+
+    String::from_utf8(decrypted_bytes).unwrap()
+}`;
+            
+            document.getElementById('cCodeOutput').textContent = cCode.trim();
+            document.getElementById('rustCodeOutput').textContent = rustCode.trim();
+            document.getElementById('output').style.display = 'block';
+        }
+
+        function copyCode(elementId) {
+            const code = document.getElementById(elementId).textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('Código copiado para a área de transferência!');
+            });
+        }
+    </script>
+</body>
+</html>

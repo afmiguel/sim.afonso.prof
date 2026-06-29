@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Contador Mecânico - Indicador Max (Corrigido)</title> <meta charset="UTF-8">
+<style>
+  :root {
+    /* Configurações */
+    --ideal-face-width: 75px;
+    --ideal-face-height: 100px;
+    --face-width: var(--ideal-face-width);
+    --face-height: var(--ideal-face-height);
+    --num-faces: 10;
+    --prism-color: rgba(50, 50, 50, 0.9);
+    --border-color: rgb(20, 20, 20);
+    --text-color: white;
+    --transition-speed: 0.5s;
+    --view-rotate-speed: 0.4s;
+    --radius: 50px; /* Placeholder */
+    --angle: calc(360deg / var(--num-faces));
+    --indicator-color: rgb(182, 1, 1); /* Mantida cor da sua versão */
+  }
+
+  html, body { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #E0E0E0;
+    perspective: 1200px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    padding: 20px;
+  }
+
+  .counter-card {
+    background-color: #F8F9FA;
+    padding: 25px 35px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    max-width: 850px;
+    width: 100%;
+  }
+
+   /* Seletor de Idioma */
+   .language-selector { display: flex; gap: 12px; margin-bottom: 10px; }
+   .language-selector .flag { font-size: 1.8em; cursor: pointer; padding: 2px; border: 2px solid transparent; border-radius: 4px; transition: border-color 0.2s, transform 0.2s; line-height: 1; }
+   .language-selector .flag:hover { transform: scale(1.1); }
+   .language-selector .flag.selected { border-color: #0D6EFD; box-shadow: 0 0 5px rgba(13, 110, 253, 0.5); }
+
+  h1 { margin: 0 0 5px 0; color: #333; font-weight: 600; text-align: center; }
+
+  /* Linha principal e colunas */
+  .main-content-row { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 35px; width: 100%; flex-wrap: wrap; }
+  .prism-display-panel { display: flex; flex-direction: column; justify-content: center; align-items: center; flex-grow: 1; min-width: 150px; perspective: 1200px; }
+  .controls-and-value-panel { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 240px; flex-shrink: 0; }
+
+  /* Área dos prismas */
+  .display-area { display: flex; flex-direction: row-reverse; justify-content: center; align-items: center; gap: 8px; flex-shrink: 1; min-width: 0; transform-style: preserve-3d; transition: transform var(--view-rotate-speed) ease-in-out; }
+  .display-area.perspective-rotated { transform: rotateY(-20deg); }
+
+
+  /* Elementos internos dos controles */
+  .base-selector-row { display: flex; align-items: center; gap: 10px; width: 100%; justify-content: center;}
+  .base-selector-row label { font-weight: 500; color: #555; white-space: nowrap;}
+  .base-selector-row input[type="number"] { padding: 6px 10px; width: 70px; border: 1px solid #CED4DA; border-radius: 5px; font-size: 1em; text-align: center; }
+   .decimal-display { font-weight: 500; color: #333; padding: 10px 15px; background-color: #FFF; border: 1px solid #DEE2E6; border-radius: 8px; width: 100%; box-sizing: border-box; text-align: center; line-height: 1.4; display: flex; flex-direction: column; justify-content: center; min-height: 120px; max-height: 120px; overflow: hidden; }
+   .decimal-display .decimal-label { display: block; font-size: 0.8em; color: #6C757D; margin-bottom: 3px; font-weight: normal; flex-shrink: 0; }
+   .decimal-display #decimal-value-output { font-size: 1.2em; font-weight: bold; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+
+  /* Prisma e Faces */
+  .scene { width: var(--face-width); height: var(--face-height); position: relative; transform-style: preserve-3d; flex-shrink: 0; }
+  .scene-clipped { overflow: hidden; }
+  .prism { width: 100%; height: 100%; position: absolute; transform-style: preserve-3d; transition: transform var(--transition-speed) ease-in-out; }
+
+  .face {
+    position: absolute; /* MANTÉM ABSOLUTE */
+    width: var(--face-width); height: var(--face-height);
+    background-color: var(--prism-color); border: 1px solid var(--border-color);
+    color: var(--text-color);
+    display: flex; justify-content: center; align-items: center;
+    font-size: calc(var(--face-height) * 0.5); font-weight: bold;
+    user-select: none; overflow: hidden; border-radius: 4px;
+    /* position: relative; --- REMOVIDO (CORREÇÃO ANTERIOR) */
+  }
+  .face-backface-hidden { backface-visibility: hidden; }
+
+  /* Estilo para o indicador no dígito máximo */
+  .face.face-max-digit::before {
+      content: "";
+      display: block;
+      position: absolute; /* Funciona relativo ao .face que já é absolute */
+      background-color: var(--indicator-color);
+      width: calc(var(--face-height) * 0.06);
+      height: calc(var(--face-height) * 0.06);
+      border-radius: 50%;
+      left: 20%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 2px rgba(0,0,0,0.5);
+  }
+
+
+  /* Botões e Opções */
+  .button-row { display: flex; gap: 15px; justify-content: center; width: 100%;}
+  .button-row button { padding: 10px 2px; font-size: 0.85em; font-weight: 500; cursor: pointer; border: none; border-radius: 6px; transition: background-color 0.2s, transform 0.1s; flex-grow: 1; max-width: 110px; white-space: nowrap; overflow: hidden; }
+  .button-row button:active { transform: scale(0.98); }
+  .button-row button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+  button#rotate-button { background-color: #0D6EFD; color: white; }
+  button#rotate-button:hover:not(:disabled) { background-color: #0B5ED7; }
+  button#rand-button { background-color: #198754; color: white; }
+  button#rand-button:hover:not(:disabled) { background-color: #146c43; }
+  button#reset-button { background-color: #DC3545; color: white; }
+  button#reset-button:hover:not(:disabled) { background-color: #BB2D3B; }
+
+  .option-toggle { display: flex; align-items: center; gap: 8px; font-size: 0.9em; color: #444; cursor: pointer; width: 100%; justify-content: center; margin-top: 5px; }
+  .option-toggle input[type="checkbox"] { cursor: pointer; margin: 0; flex-shrink: 0; }
+  .option-toggle label { cursor: pointer; user-select: none; }
+  /* Estilo adicionado para quando o checkbox está desabilitado */
+  .option-toggle input[type="checkbox"]:disabled + label {
+      color: #999;
+      cursor: not-allowed;
+   }
+
+
+  .footer { font-size: 0.8em; color: #6C757D; margin-top: 10px; text-align: center; }
+   .footer a { color: #0D6EFD; text-decoration: none; }
+   .footer a:hover { text-decoration: underline; color: #0B5ED7; }
+
+  /* --- Lâmpadas --- */
+  /* lamp-row é irmã da display-area, fora do contexto preserve-3d,
+     garantindo que renderiza por cima de qualquer face 3D */
+  .lamp-row {
+    display: flex;
+    flex-direction: row-reverse; /* mesma ordem que display-area */
+    justify-content: center;
+    align-items: center;
+    gap: 8px; /* mesmo gap que display-area */
+    margin-top: 10px;
+  }
+
+  .lamp-row.lamps-hidden {
+    display: none;
+  }
+
+  .lamp-wrapper {
+    width: var(--face-width);   /* mesma largura que o dígito → alinhamento perfeito */
+    height: var(--face-width);  /* quadrado */
+    background: #000;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;                 /* padding definido via JS (proporcional a actualFaceWidth, não ao container) */
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+
+  .lamp-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;       /* permite que drop-shadow extravase */
+    transition: filter 0.3s ease;
+  }
+
+  /* Desabilitar lamp-toggle quando perspectiva estiver activa */
+  .option-toggle input[type="checkbox"].lamp-disabled + label {
+    color: #999;
+    cursor: not-allowed;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="counter-card">
+
+    <div class="language-selector">
+        <span class="flag" data-lang="en-US" title="English">🇬🇧</span>
+        <span class="flag selected" data-lang="pt-BR" title="Português">🇧🇷</span>
+    </div>
+
+    <h1 data-i18n="title">Contador Mecânico</h1>
+
+    <div class="main-content-row">
+
+        <div class="prism-display-panel">
+            <div class="display-area" id="display-area">
+                </div>
+            <div id="lamp-row" class="lamp-row lamps-hidden"></div>
+        </div>
+
+         <div class="controls-and-value-panel">
+            <div class="base-selector-row">
+                <label for="num-faces-input" data-i18n="baseLabel">Base (Símbolos):</label>
+                <input type="number" id="num-faces-input" value="10" min="2" max="20">
+            </div>
+
+            <div id="decimal-value-container" class="decimal-display">
+                 <span class="decimal-label" data-i18n="decimalLabel">Valor Decimal:</span>
+                 <span id="decimal-value-output">Zero</span>
+            </div>
+
+            <div class="button-row">
+                <button id="rotate-button" data-i18n="incrementBtn">Incrementar</button>
+                <button id="rand-button"   data-i18n="randBtn">Rand</button>
+                <button id="reset-button"  data-i18n="resetBtn">Reset</button>
+            </div>
+
+            <div class="option-toggle">
+                 <input type="checkbox" id="perspective-toggle"> <label for="perspective-toggle" data-i18n="perspectiveLabel">Perspectiva</label>
+            </div>
+            <div class="option-toggle">
+                 <input type="checkbox" id="lamp-toggle"> <label for="lamp-toggle" data-i18n="lampLabel">Lâmpadas</label>
+            </div>
+            <div class="option-toggle">
+                 <input type="checkbox" id="noise-toggle" disabled> <label for="noise-toggle" data-i18n="noiseLabel">Ruído</label>
+            </div>
+            </div>
+
+    </div> <div class="footer">
+      Desenvolvido por Prof. Afonso Miguel - <a href="https://www.youtube.com/@afmiguel" target="_blank" rel="noopener noreferrer">Canal YouTube</a>
+    </div>
+
+</div> <script>
+    // --- Referências DOM ---
+    const displayArea = document.getElementById('display-area');
+    const rotateButton = document.getElementById('rotate-button');
+    const numFacesInput = document.getElementById('num-faces-input');
+    const decimalValueOutputElement = document.getElementById('decimal-value-output');
+    const decimalLabelElement = document.querySelector('.decimal-label');
+    const resetButton = document.getElementById('reset-button');
+    const randButton  = document.getElementById('rand-button');
+    const perspectiveToggle = document.getElementById('perspective-toggle');
+    const lampToggle = document.getElementById('lamp-toggle');
+    const lampRow = document.getElementById('lamp-row');
+    const noiseToggle = document.getElementById('noise-toggle');
+    const languageSelector = document.querySelector('.language-selector');
+    const rootStyle = document.documentElement.style;
+
+    // --- Constantes ---
+    const IDEAL_FACE_WIDTH = 75;
+    const IDEAL_FACE_HEIGHT = 100;
+    const MAX_DISPLAY_WIDTH = 450;
+    const PRISM_GAP = 8;
+    const MIN_SCALE_FACTOR = 0.35;
+
+    // --- Estado Global ---
+    let currentLang = 'pt-BR';
+    let currentNumFaces = 0;
+    let currentNumDigits = 0;
+    let angleDeg = 0;
+    let prismStates = [];
+    let lampBulbElements = [];  // refs directas aos <g> de brilho (evita getElementById em SVG)
+    let lampSvgElements = [];   // refs directas aos <svg> de cada dígito
+    let noiseOffsets = [];      // desvio de brilho aleatório actual para cada dígito (-0.1 a +0.1)
+    let noiseIntervalId = null; // id do setInterval de ruído térmico
+    let isRandRunning  = false; // flag: animação Rand em curso
+
+    // --- Traduções ---
+    const translations = {
+        'pt-BR': { title: "Contador Mecânico", baseLabel: "Base (Símbolos):", decimalLabel: "Valor Decimal:", incrementBtn: "Incrementar", randBtn: "Rand", resetBtn: "Reset", perspectiveLabel: "Perspectiva", lampLabel: "Lâmpadas", noiseLabel: "Ruído", numToWords: numeroParaExtensoPT },
+        'en-US': { title: "Mechanical Counter", baseLabel: "Base (Symbols):", decimalLabel: "Decimal Value:", incrementBtn: "Increment", randBtn: "Rand", resetBtn: "Reset", perspectiveLabel: "Perspective", lampLabel: "Lamps", noiseLabel: "Noise", numToWords: numberToWordsEN }
+    };
+
+    // --- Funções Número por Extenso (numeroParaExtensoPT, numberToWordsEN) ---
+    // Cobertura 0–9999 (máx. possível na app: base 20 × 3 dígitos = 7999)
+    function numeroParaExtensoPT(num) {
+        if (num < 0 || num > 9999) return "Inválido";
+        if (num === 0) return "Zero";
+        const u=["","um","dois","três","quatro","cinco","seis","sete","oito","nove"];
+        const e=["dez","onze","doze","treze","catorze","quinze","dezesseis","dezessete","dezoito","dezenove"];
+        const d=["","","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa"];
+        const c=["","cento","duzentos","trezentos","quatrocentos","quinhentos","seiscentos","setecentos","oitocentos","novecentos"];
+        function centenas(n) {
+            if (!n) return "";
+            let p=[], ct=Math.floor(n/100), dz=n%100;
+            if (ct>0) p.push(ct===1&&dz===0 ? "cem" : c[ct]);
+            if (dz>0) {
+                if (ct>0) p.push("e");
+                if (dz>=10&&dz<=19) p.push(e[dz-10]);
+                else { let de=Math.floor(dz/10),un=dz%10; if(de>0)p.push(d[de]); if(un>0){if(de>0)p.push("e"); p.push(u[un]);} }
+            }
+            return p.join(" ");
+        }
+        const mil=Math.floor(num/1000), resto=num%1000;
+        let p=[];
+        if (mil>0) p.push(mil===1 ? "mil" : u[mil]+" mil");
+        if (resto>0) { if(mil>0) p.push("e"); p.push(centenas(resto)); }
+        return p.join(" ").trim();
+    }
+    function numberToWordsEN(num) {
+        if (num<0||num>9999) return "Invalid";
+        if (num===0) return "Zero";
+        const ones=["","one","two","three","four","five","six","seven","eight","nine"];
+        const teens=["ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+        const tens=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+        function underHundred(n) {
+            if (!n) return "";
+            if (n>=10&&n<=19) return teens[n-10];
+            const t=Math.floor(n/10),u=n%10;
+            return (t>0&&u>0) ? tens[t]+"-"+ones[u] : (t>0 ? tens[t] : ones[u]);
+        }
+        function underThousand(n) {
+            if (!n) return "";
+            const h=Math.floor(n/100),rem=n%100;
+            let p=[];
+            if (h>0) p.push(ones[h]+" hundred");
+            if (rem>0) { if(h>0) p.push("and"); p.push(underHundred(rem)); }
+            return p.join(" ");
+        }
+        const k=Math.floor(num/1000),rem=num%1000;
+        let p=[];
+        if (k>0) p.push(ones[k]+" thousand");
+        if (rem>0) p.push(underThousand(rem));
+        return p.join(" ");
+    }
+
+    // --- Funções Auxiliares ---
+    function calculateRequiredDigits(base) { if (base < 2) return 0; const required = Math.floor(Math.log(999) / Math.log(base)) + 1; return required; }
+    function capitalizeFirstLetter(string) { if (!string) return string; return string.charAt(0).toUpperCase() + string.slice(1); }
+    function updateUIText(lang) { if (!translations[lang]) lang = 'pt-BR'; const strings = translations[lang]; currentLang = lang; document.querySelectorAll('[data-i18n]').forEach(element => { const key = element.getAttribute('data-i18n'); if (strings[key]) { if (element.tagName === 'LABEL') { element.textContent = strings[key]; } else if (key === 'decimalLabel' && element.classList.contains('decimal-label')) { element.textContent = strings[key]; } else if (!element.classList.contains('decimal-label')){ element.textContent = strings[key]; } } }); updateDecimalDisplay(); }
+    function updateDecimalDisplay() { let dv = 0; let p = 1; for (let d = 0; d < currentNumDigits; d++) { if (prismStates[d]) { dv += prismStates[d].symbolIndex * p; } if (currentNumFaces > 0) { p *= currentNumFaces; } else { p = 0; break; } } if (decimalValueOutputElement) { const numToWordsFunc = translations[currentLang]?.numToWords || numeroParaExtensoPT; let txt = numToWordsFunc(dv); decimalValueOutputElement.textContent = capitalizeFirstLetter(txt); } if (decimalLabelElement) { decimalLabelElement.textContent = translations[currentLang]?.decimalLabel || "Valor Decimal:"; } }
+    function resetCounter() { console.log("Resetando contador..."); for (let d = 0; d < currentNumDigits; d++) { if (prismStates[d]) { prismStates[d].rotation = 0; prismStates[d].symbolIndex = 0; const prismContainer = document.getElementById(`prism-${d}`); if(prismContainer) { prismContainer.style.transition = 'none'; prismContainer.style.transform = `rotateX(0deg)`; prismContainer.offsetHeight; prismContainer.style.transition = `transform var(--transition-speed) ease-in-out`; } } } updateDecimalDisplay(); updateLamps(); }
+
+    // --- Funções de Lâmpada ---
+    function computeLampIntensity(symbolIndex, maxVal) {
+        // Compensação logarítmica: visão humana é ~I^2.2; para brilho percebido linear aplica-se x^(1/2.2)
+        if (maxVal <= 0 || symbolIndex <= 0) return 0;
+        if (symbolIndex >= maxVal) return 1;
+        return Math.pow(symbolIndex / maxVal, 1 / 2.2);
+    }
+
+    function updateLamps() {
+        const maxVal = currentNumFaces - 1;
+        const useNoise = noiseToggle && noiseToggle.checked;
+        for (let d = 0; d < currentNumDigits; d++) {
+            const brightGroup = lampBulbElements[d];
+            const lampSvg = lampSvgElements[d];
+            if (!brightGroup || !lampSvg || !prismStates[d]) continue;
+            const base = computeLampIntensity(prismStates[d].symbolIndex, maxVal);
+            // Aplica ruído térmico apenas em lâmpadas com valor > 0 (lâmpadas apagadas não devem acender por ruído)
+            const noise = (useNoise && base > 0) ? (noiseOffsets[d] || 0) : 0;
+            const intensity = Math.max(0, Math.min(1, base + noise));
+            // Piso mínimo de 12% de opacidade para qualquer valor não-zero — garante visibilidade em todas as bases
+            const displayOpacity = intensity > 0 ? (0.12 + intensity * 0.88) : 0;
+            brightGroup.style.opacity = displayOpacity.toFixed(4);
+            if (intensity > 0) {
+                const g1 = (4 + intensity * 12).toFixed(1);
+                const g2 = (8 + intensity * 28).toFixed(1);
+                const a1 = (0.25 + intensity * 0.75).toFixed(3);
+                const a2 = (intensity * 0.55).toFixed(3);
+                lampSvg.style.filter =
+                    `drop-shadow(0 0 ${g1}px rgba(255,240,120,${a1})) ` +
+                    `drop-shadow(0 0 ${g2}px rgba(255,200,0,${a2}))`;
+            } else {
+                lampSvg.style.filter = '';
+            }
+        }
+    }
+
+    // Gera novos desvios aleatórios ±0.10 para cada lâmpada activa (chamada 4×/segundo pelo setInterval)
+    function tickNoise() {
+        const maxVal = currentNumFaces - 1;
+        for (let d = 0; d < currentNumDigits; d++) {
+            if (!prismStates[d]) continue;
+            const base = computeLampIntensity(prismStates[d].symbolIndex, maxVal);
+            noiseOffsets[d] = base > 0 ? (Math.random() < 0.5 ? -0.1 : 0.1) : 0;
+        }
+        updateLamps();
+    }
+
+     // --- Função de Setup ---
+     function setupPrisms(numberOfFaces) {
+        // Validações e cálculos iniciais (incluindo scaling)
+        if (numberOfFaces < 2) numberOfFaces = 2; if (numberOfFaces > 20) numberOfFaces = 20;
+        currentNumFaces = numberOfFaces; // Define a base logo no início
+        currentNumDigits = calculateRequiredDigits(currentNumFaces);
+        angleDeg = 360 / currentNumFaces;
+        const angleRad = (Math.PI / 180) * angleDeg;
+        const neededWidth = currentNumDigits * IDEAL_FACE_WIDTH + (currentNumDigits > 1 ? (currentNumDigits - 1) * PRISM_GAP : 0);
+        let scaleFactor = 1;
+        if (neededWidth > MAX_DISPLAY_WIDTH) {
+            const targetWidthForFacesOnly = MAX_DISPLAY_WIDTH - (currentNumDigits > 1 ? (currentNumDigits - 1) * PRISM_GAP : 0);
+            if (targetWidthForFacesOnly > 0 && currentNumDigits > 0) {
+                const calculatedNewFaceWidth = targetWidthForFacesOnly / currentNumDigits;
+                scaleFactor = calculatedNewFaceWidth / IDEAL_FACE_WIDTH;
+                scaleFactor = Math.max(MIN_SCALE_FACTOR, scaleFactor);
+            } else { scaleFactor = MIN_SCALE_FACTOR; }
+        }
+        const actualFaceWidth = IDEAL_FACE_WIDTH * scaleFactor;
+        const actualFaceHeight = IDEAL_FACE_HEIGHT * scaleFactor;
+        rootStyle.setProperty('--face-width', `${actualFaceWidth}px`);
+        rootStyle.setProperty('--face-height', `${actualFaceHeight}px`);
+        let radius = 0;
+        if (currentNumFaces > 2 && Math.abs(Math.tan(angleRad / 2)) > 1e-6) {
+             radius = (actualFaceHeight / 2) / Math.tan(angleRad / 2);
+        }
+        rootStyle.setProperty('--radius', `${radius}px`);
+
+        // Limpa área e estados
+        prismStates = [];
+        lampBulbElements = [];
+        lampSvgElements = [];
+        noiseOffsets = [];
+        displayArea.innerHTML = '';
+        lampRow.innerHTML = '';
+
+        // Criação dos prismas e faces
+        for (let d = 0; d < currentNumDigits; d++) {
+            const scene = document.createElement('div'); scene.classList.add('scene'); scene.id = `scene-${d}`;
+            const prismContainer = document.createElement('div'); prismContainer.classList.add('prism'); prismContainer.id = `prism-${d}`;
+            scene.appendChild(prismContainer);
+            displayArea.appendChild(scene);
+            prismStates[d] = { rotation: 0, symbolIndex: 0 };
+
+            // Aplica classe clipping inicial (pois checkbox começa desmarcado)
+            scene.classList.add('scene-clipped');
+
+            for (let i = 0; i < currentNumFaces; i++) {
+                const face = document.createElement('div'); face.classList.add('face');
+                 if (i === currentNumFaces - 1) { face.classList.add('face-max-digit'); }
+                 // Adiciona classe backface inicial
+                 face.classList.add('face-backface-hidden');
+
+                const rotationX = i * angleDeg; const actualRotationX = (currentNumFaces === 2 && i === 1) ? 180 : rotationX; face.style.transform = `rotateX(${actualRotationX}deg) translateZ(${radius}px)`; let symbol; if (i < 10) { symbol = i.toString(); } else { symbol = String.fromCharCode(65 + (i - 10)); } face.textContent = symbol; if (currentNumFaces === 2 && i === 1) { face.style.transform = `rotateX(180deg) translateZ(0px)`; } prismContainer.appendChild(face);
+            }
+            prismContainer.style.transition = 'none';
+            prismContainer.style.transform = `rotateX(${prismStates[d].rotation}deg)`;
+            prismContainer.offsetHeight;
+            prismContainer.style.transition = `transform var(--transition-speed) ease-in-out`;
+
+            // Criar lâmpada SVG para este dígito (na lamp-row, fora do contexto 3D)
+            const lampWrapper = document.createElement('div'); lampWrapper.classList.add('lamp-wrapper');
+            // Dimensões e padding explícitos em px (padding% seria relativo ao lamp-row, não ao wrapper!)
+            const lampPad = Math.max(2, Math.round(actualFaceWidth * 0.05));
+            lampWrapper.style.width   = `${actualFaceWidth}px`;
+            lampWrapper.style.height  = `${actualFaceWidth}px`;
+            lampWrapper.style.padding = `${lampPad}px`;
+
+            // SVG criado via createElementNS + refs guardadas (evita getElementById em filhos SVG)
+            const ns = 'http://www.w3.org/2000/svg';
+            const lampSvg = document.createElementNS(ns, 'svg');
+            lampSvg.setAttribute('viewBox', '0 0 60 65');
+            lampSvg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            lampSvg.classList.add('lamp-svg');
+
+            // Camada dim
+            const dimG = document.createElementNS(ns, 'g'); dimG.setAttribute('fill', '#2A1800');
+            const dimP = document.createElementNS(ns, 'path'); dimP.setAttribute('d', 'M 9 21 A 21 15 0 1 1 51 21 L 44 39 L 39 45 L 21 45 L 16 39 Z');
+            dimG.appendChild(dimP); lampSvg.appendChild(dimG);
+
+            // Camada contactos/rosca
+            const ctG = document.createElementNS(ns, 'g'); ctG.setAttribute('fill', '#6E6E6E');
+            [[18,46,24,4,2],[18,51,24,4,2],[18,56,24,4,2]].forEach(([x,y,w,h,rx]) => {
+                const r = document.createElementNS(ns, 'rect');
+                r.setAttribute('x',x); r.setAttribute('y',y); r.setAttribute('width',w); r.setAttribute('height',h); r.setAttribute('rx',rx);
+                ctG.appendChild(r);
+            });
+            const cap = document.createElementNS(ns, 'ellipse');
+            cap.setAttribute('cx','30'); cap.setAttribute('cy','62'); cap.setAttribute('rx','9'); cap.setAttribute('ry','3');
+            ctG.appendChild(cap); lampSvg.appendChild(ctG);
+
+            // Camada brilho (opacidade controlada por updateLamps)
+            const brightG = document.createElementNS(ns, 'g'); brightG.setAttribute('fill', '#FFFFF0');
+            brightG.style.opacity = '0'; brightG.style.transition = 'opacity 0.3s ease';
+            const brightP = document.createElementNS(ns, 'path'); brightP.setAttribute('d', 'M 9 21 A 21 15 0 1 1 51 21 L 44 39 L 39 45 L 21 45 L 16 39 Z');
+            brightG.appendChild(brightP);
+            const hl = document.createElementNS(ns, 'ellipse');
+            hl.setAttribute('cx','22'); hl.setAttribute('cy','12'); hl.setAttribute('rx','7'); hl.setAttribute('ry','4'); hl.setAttribute('fill','rgba(255,255,255,0.55)');
+            brightG.appendChild(hl); lampSvg.appendChild(brightG);
+
+            // Guardar refs directas
+            lampBulbElements[d] = brightG;
+            lampSvgElements[d]  = lampSvg;
+
+            lampWrapper.appendChild(lampSvg);
+            lampRow.appendChild(lampWrapper);
+        } // Fim loop criação prismas/faces
+
+        updateLamps(); // estado inicial (tudo a zeros = todas apagadas)
+
+        // --- ** INÍCIO DA MODIFICAÇÃO ** ---
+        // Habilita/Desabilita Perspective Toggle baseado na Base
+        if (perspectiveToggle) { // Garante que o elemento existe
+            const isBaseTwo = (currentNumFaces === 2);
+            perspectiveToggle.disabled = isBaseTwo; // Desabilita SE base for 2
+
+            if (isBaseTwo) {
+                // Se a base é 2, FORÇA a perspectiva para o estado DESATIVADO
+                perspectiveToggle.checked = false;
+                displayArea.classList.remove('perspective-rotated');
+                displayArea.querySelectorAll('.scene').forEach(s => s.classList.add('scene-clipped'));
+                displayArea.querySelectorAll('.face').forEach(f => f.classList.add('face-backface-hidden'));
+            } else {
+                // Se a base NÃO é 2, garante que o estado visual corresponda ao checkbox
+                // (que pode ter sido deixado marcado pelo usuário antes de mudar a base)
+                const isChecked = perspectiveToggle.checked;
+                const scenes = displayArea.querySelectorAll('.scene');
+                const allFaces = displayArea.querySelectorAll('.face');
+                if (isChecked) { // Perspectiva deve estar ATIVA
+                    displayArea.classList.add('perspective-rotated');
+                    scenes.forEach(scene => scene.classList.remove('scene-clipped'));
+                    allFaces.forEach(face => face.classList.remove('face-backface-hidden'));
+                } else { // Perspectiva deve estar INATIVA
+                    displayArea.classList.remove('perspective-rotated');
+                    scenes.forEach(scene => scene.classList.add('scene-clipped'));
+                    allFaces.forEach(face => face.classList.add('face-backface-hidden'));
+                }
+            }
+        }
+        // --- ** FIM DA MODIFICAÇÃO ** ---
+
+        // Sincronizar visibilidade e disabled das lâmpadas/ruído com estado da perspectiva
+        if (lampToggle && lampRow) {
+            const perspActive = perspectiveToggle && perspectiveToggle.checked && !perspectiveToggle.disabled;
+            lampToggle.disabled = perspActive;
+            if (perspActive || !lampToggle.checked) {
+                lampRow.classList.add('lamps-hidden');
+                // Desabilitar ruído quando lâmpadas não estão disponíveis
+                if (noiseToggle) {
+                    noiseToggle.disabled = true;
+                    if (noiseToggle.checked) {
+                        noiseToggle.checked = false;
+                        if (noiseIntervalId) { clearInterval(noiseIntervalId); noiseIntervalId = null; }
+                        noiseOffsets = [];
+                    }
+                }
+            } else {
+                lampRow.classList.remove('lamps-hidden');
+                if (noiseToggle) noiseToggle.disabled = false;
+            }
+        }
+
+        console.log(`Contador regenerado: ${currentNumDigits} dígitos (Base ${currentNumFaces}), Scale: ${scaleFactor.toFixed(2)}`);
+        updateUIText(currentLang); // Atualiza textos
+    }
+
+    // --- Funções de Incremento / Rand ---
+
+    // Incrementa o contador um passo (lógica extraída do botão Incrementar)
+    function performIncrement() {
+        if (currentNumFaces < 2 || angleDeg === 0 || currentNumDigits === 0) return;
+        let co = true;
+        for (let d = 0; d < currentNumDigits; d++) {
+            if (!co) break;
+            const pc = document.getElementById(`prism-${d}`);
+            if (!pc || !prismStates[d]) { co = false; continue; }
+            prismStates[d].rotation -= angleDeg;
+            prismStates[d].symbolIndex++;
+            pc.style.transform = `rotateX(${prismStates[d].rotation}deg)`;
+            if (prismStates[d].symbolIndex >= currentNumFaces) {
+                prismStates[d].symbolIndex = 0; co = true;
+            } else { co = false; }
+        }
+    }
+
+    // Animação Rand: executa totalSteps incrementos distribuídos em ~1.5 s com transição rápida
+    function startRandAnimation(totalSteps) {
+        isRandRunning = true;
+        rotateButton.disabled = true;
+        randButton.disabled   = true;
+        resetButton.disabled  = true;
+
+        const TICK_MS   = 40;                               // intervalo entre ticks (40 ms = 25 fps)
+        const MAX_TICKS = Math.ceil(1500 / TICK_MS);        // ~37 ticks → duração máx. ~1.5 s
+        const perTick   = Math.max(1, Math.ceil(totalSteps / MAX_TICKS));
+
+        rootStyle.setProperty('--transition-speed', `${TICK_MS}ms`); // transição rápida durante animação
+
+        let remaining = totalSteps;
+        const intervalId = setInterval(() => {
+            const steps = Math.min(perTick, remaining);
+            for (let i = 0; i < steps; i++) performIncrement();
+            remaining -= steps;
+            updateDecimalDisplay();
+            updateLamps();
+
+            if (remaining <= 0) {
+                clearInterval(intervalId);
+                rootStyle.removeProperty('--transition-speed'); // restaura 0.5 s do CSS
+                isRandRunning = false;
+                rotateButton.disabled = false;
+                randButton.disabled   = false;
+                resetButton.disabled  = false;
+            }
+        }, TICK_MS);
+    }
+
+    // --- Event Listeners ---
+    numFacesInput.addEventListener('input', () => { const nf = parseInt(numFacesInput.value); if (!isNaN(nf) && nf >= 2 && nf <= 20) { setupPrisms(nf); } });
+    rotateButton.addEventListener('click', () => { if (isRandRunning) return; performIncrement(); updateDecimalDisplay(); updateLamps(); });
+    randButton.addEventListener('click', () => {
+        if (isRandRunning || currentNumFaces < 2 || currentNumDigits === 0) return;
+        // Valor máximo representável = BASE^N − 1  (sem overflow usando Math.pow, bases ≤ 20 com ≤10 dígitos ficam dentro de Number.MAX_SAFE_INTEGER)
+        const maxValue = Math.pow(currentNumFaces, currentNumDigits) - 1;
+        if (maxValue < 1) return;
+        const steps = Math.floor(Math.random() * maxValue) + 1; // 1 … maxValue
+        startRandAnimation(steps);
+    });
+    resetButton.addEventListener('click', resetCounter);
+
+    // Listener Checkbox Perspectiva (Controla tudo - Lógica original mantida)
+    perspectiveToggle.addEventListener('change', () => {
+        // Adiciona verificação de disabled aqui também
+        if (perspectiveToggle.disabled) return;
+
+        const isChecked = perspectiveToggle.checked;
+        const scenes = displayArea.querySelectorAll('.scene');
+        const allFaces = displayArea.querySelectorAll('.face');
+
+        if (isChecked) { // Perspectiva ATIVA (Checkbox MARCADO)
+            displayArea.classList.add('perspective-rotated');
+            scenes.forEach(scene => scene.classList.remove('scene-clipped'));
+            allFaces.forEach(face => face.classList.remove('face-backface-hidden'));
+            // Desabilitar lâmpadas e ruído enquanto perspectiva estiver activa
+            lampToggle.disabled = true;
+            lampRow.classList.add('lamps-hidden');
+            if (noiseToggle) {
+                noiseToggle.disabled = true;
+                if (noiseToggle.checked) {
+                    noiseToggle.checked = false;
+                    if (noiseIntervalId) { clearInterval(noiseIntervalId); noiseIntervalId = null; }
+                    noiseOffsets = [];
+                }
+            }
+        } else { // Perspectiva INATIVA (Checkbox DESMARCADO - Padrão)
+            displayArea.classList.remove('perspective-rotated');
+            scenes.forEach(scene => scene.classList.add('scene-clipped'));
+            allFaces.forEach(face => face.classList.add('face-backface-hidden'));
+            // Reabilitar lâmpadas e restaurar estado do checkbox
+            lampToggle.disabled = false;
+            if (lampToggle.checked) {
+                lampRow.classList.remove('lamps-hidden');
+                if (noiseToggle) noiseToggle.disabled = false;
+            }
+        }
+    });
+
+    // Listener Checkbox Lâmpadas
+    lampToggle.addEventListener('change', () => {
+        if (lampToggle.checked) {
+            lampRow.classList.remove('lamps-hidden');
+            if (noiseToggle) noiseToggle.disabled = false; // habilitar ruído quando lâmpadas ligadas
+        } else {
+            lampRow.classList.add('lamps-hidden');
+            // Desligar e desabilitar ruído quando lâmpadas desligadas
+            if (noiseToggle) {
+                noiseToggle.disabled = true;
+                if (noiseToggle.checked) {
+                    noiseToggle.checked = false;
+                    if (noiseIntervalId) { clearInterval(noiseIntervalId); noiseIntervalId = null; }
+                    noiseOffsets = [];
+                    updateLamps();
+                }
+            }
+        }
+    });
+
+    // Listener Checkbox Ruído
+    noiseToggle.addEventListener('change', () => {
+        if (noiseToggle.checked) {
+            noiseOffsets = [];
+            noiseIntervalId = setInterval(tickNoise, 250); // 4× por segundo
+        } else {
+            if (noiseIntervalId) { clearInterval(noiseIntervalId); noiseIntervalId = null; }
+            noiseOffsets = [];
+            updateLamps(); // restaura brilho limpo (sem desvio de ruído)
+        }
+    });
+
+    // Listener Seletor de Idioma
+    languageSelector.addEventListener('click', (event) => { const target = event.target.closest('.flag'); if (target && target.dataset.lang) { const selectedLang = target.dataset.lang; if (selectedLang !== currentLang) { const oldSelected = languageSelector.querySelector('.flag.selected'); if (oldSelected) { oldSelected.classList.remove('selected'); } target.classList.add('selected'); updateUIText(selectedLang); } } });
+
+
+    // --- Geração Inicial ---
+    setupPrisms(parseInt(numFacesInput.value));
+
+</script>
+
+</body>
+</html>

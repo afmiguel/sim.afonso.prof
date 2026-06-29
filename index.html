@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-translate="pageTitle">Simuladores Educacionais</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <style>
+      /* Adicionando um CSS básico para as bandeiras se style.css não existir ou não tiver */
+      #language-selector {
+          position: absolute;
+          top: 10px;
+          right: 15px;
+          z-index: 10;
+      }
+      #language-selector .flag {
+          font-size: 1.8em; /* Tamanho do emoji */
+          cursor: pointer;
+          opacity: 0.5; /* Inativa por padrão */
+          margin-left: 5px;
+          padding: 2px;
+          border: 2px solid transparent;
+          border-radius: 3px;
+          user-select: none;
+          transition: opacity 0.3s ease, border-color 0.3s ease;
+      }
+      #language-selector .flag.active {
+          opacity: 1.0; /* Ativa */
+          border-color: #007bff; /* Borda azul na ativa */
+      }
+       #language-selector .flag:hover {
+          opacity: 1.0;
+       }
+       /* Estilo básico para os cards se style.css não definir */
+       body { font-family: sans-serif; padding-top: 50px; } /* Espaço para bandeiras */
+       header, main, footer { max-width: 800px; margin: 20px auto; padding: 0 15px; }
+       header { text-align: center; border-bottom: 1px solid #ccc; padding-bottom: 15px; }
+       .simulator-card {
+           border: 1px solid #ddd;
+           border-radius: 8px;
+           padding: 15px 20px;
+           margin-bottom: 20px;
+           background-color: #f9f9f9;
+           box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+       }
+       .simulator-card h2 { margin-top: 0; color: #333; }
+       .simulator-card p { color: #555; font-size: 0.95em; }
+       .simulator-link {
+           display: inline-block;
+           margin-top: 10px;
+           padding: 8px 15px;
+           background-color: #007bff;
+           color: white;
+           text-decoration: none;
+           border-radius: 5px;
+           transition: background-color 0.3s ease;
+       }
+       .simulator-link:hover { background-color: #0056b3; }
+       footer { text-align: center; margin-top: 30px; font-size: 0.9em; color: #777; }
+       footer a { color: #007bff; }
+    </style>
+</head>
+<body>
+
+    <div id="language-selector">
+        <span id="lang-pt-BR" class="flag" data-lang="pt-BR" title="Português">🇧🇷</span>
+        <span id="lang-en-US" class="flag" data-lang="en-US" title="English">🇺🇸</span>
+    </div>
+
+    <header>
+        <h1 data-translate="mainHeading">Simuladores Educacionais de Hardware</h1>
+        <p data-translate="subHeading">Explore visualmente conceitos de computação e eletrônica.</p>
+    </header>
+
+    <main id="simulator-list">
+        <div class="simulator-card">
+            <h2 data-translate="counterTitle">Contador Mecânico</h2>
+            <p data-translate="counterDesc">Visualize o funcionamento de um contador mecânico, como os encontrados em odômetros antigos, e entenda a propagação do 'vai-um'.</p>
+            <a href="./digitspin/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="sramTitle">Simulador de Memória SRAM</h2>
+            <p data-translate="sramDesc">Explore a estrutura e operação da Memória de Acesso Aleatório Estática (SRAM), conhecida por sua velocidade e armazenamento baseado em flip-flops.</p>
+            <a href="./sram/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="dramTitle">Simulador de Memória DRAM</h2>
+            <p data-translate="dramDesc">Entenda os conceitos de carga, descarga de capacitores e a necessidade de refresh na Memória de Acesso Aleatório Dinâmica (DRAM).</p>
+            <a href="./dram/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="romTitle">Simulador de Memória ROM / PROM</h2>
+            <p data-translate="romDesc">Simule a programação (gravação única ou "queima") e a leitura de Memórias Somente de Leitura Programáveis.</p>
+            <a href="./rom/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="uartTitle">Simulador de Comunicação UART</h2>
+            <p data-translate="uartDesc">Simule a transmissão e recepção de dados bit a bit usando o protocolo de comunicação serial assíncrona UART, incluindo start/stop bits e paridade.</p>
+            <a href="./uart/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="parallelTitle">Simulador de Barramento Paralelo</h2>
+            <p data-translate="parallelDesc">Simule a transmissão de dados em um barramento paralelo de 8 bits com um sinal de clock e visualize o timing no analisador lógico.</p>
+            <a href="./parallel/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+        <div class="simulator-card">
+            <h2 data-translate="threadsTitle">Simulador de Threads</h2>
+            <p data-translate="threadsDesc">Demonstra a diferença de execução sequencial, concorrente e paralela, e o impacto na responsividade.</p>
+            <a href="./threads/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="processorTitle">Simulador de Processador</h2>
+            <p data-translate="processorDesc">Simule um processador, código assembly, código de máquina e o funcionamento integrado destes componentes.</p>
+            <a href="./processador/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+        
+        <div class="simulator-card">
+            <h2 data-translate="interruptTitle">Simulador de Interrupção de Hardware</h2>
+            <p data-translate="interruptDesc">Demonstra como um programa principal pode ser pausado por um pedido de interrupção (IRQ), desviar para uma rotina de serviço (ISR) e retornar ao ponto exato onde parou.</p>
+            <a href="./interrupt/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="xorObfuscatorTitle">Ferramenta de Ofuscação XOR</h2>
+            <p data-translate="xorObfuscatorDesc">Uma ferramenta para ofuscar strings (como senhas) usando uma cifra XOR e gerar o código de desofuscação correspondente em C/C++ e Rust, protegendo segredos 'hardcoded'.</p>
+            <a href="./xor_obfuscator/" class="simulator-link" data-translate="accessBtn">Acessar Ferramenta</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="bitwiseXorTitle">Objeto de Aprendizagem: Bitwise XOR</h2>
+            <p data-translate="bitwiseXorDesc">Uma página interativa para entender o operador bitwise XOR (^) com calculadoras para números decimais, hexadecimais e caracteres ASCII.</p>
+            <a href="./bitwise/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="cacheTitle">Simulador de Memória Cache</h2>
+            <p data-translate="cacheDesc">Visualize animadamente o acesso à memória com e sem cache, observando a diferença de velocidade entre um Cache Hit e um Cache Miss nos barramentos de endereço e dados.</p>
+            <a href="./cache/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="adcTitle">Simulador de ADC — Quantização e Codificação</h2>
+            <p data-translate="adcDesc">Visualize o processo de quantização e codificação de um conversor analógico-digital (ADC), com fundo de escala ajustável, seleção de bits e ajuste de zero (offset de ½ LSB).</p>
+            <a href="./adc/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+
+        <div class="simulator-card">
+            <h2 data-translate="sarAdcTitle">Simulador de ADC SAR — Aproximações Sucessivas</h2>
+            <p data-translate="sarAdcDesc">Visualize passo a passo o funcionamento de um conversor ADC por Registro de Aproximação Sucessiva (SAR), com diagrama de blocos animado, gráfico de convergência e log detalhado de cada ciclo.</p>
+            <a href="./sar_adc/" class="simulator-link" data-translate="accessBtn">Acessar Simulador</a>
+        </div>
+        </main>
+
+    <footer>
+        <p>
+             <span data-translate="footerText">Desenvolvido por prof. Afonso Miguel - </span><a href="https://www.youtube.com/@profafonsomiguel" target="_blank" data-translate="footerLinkText">Canal YouTube</a>
+        </p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Registradores USART ATMEGA328P</title>
+    <link rel="stylesheet" href="style.css"> </head>
+<body>
+
+    <h1>Calculadora Registradores USART0 - ATMEGA328P</h1>
+    <h2>Modo Assíncrono</h2>
+
+    <div class="config-form">
+        <label for="f_cpu">Frequência do CLOCK (F_CPU) em Hz:</label>
+        <input type="number" id="f_cpu" value="16000000"> <label for="baud">Baud Rate desejado (bps):</label>
+        <input type="number" id="baud" value="9600">
+
+        <label for="databits">Bits de Dados:</label>
+        <select id="databits">
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8" selected>8</option>
+            <option value="9">9</option>
+        </select>
+
+        <label for="parity">Paridade:</label>
+        <select id="parity">
+            <option value="N" selected>Nenhuma</option>
+            <option value="E">Par (Even)</option>
+            <option value="O">Ímpar (Odd)</option>
+        </select>
+
+        <label for="stopbits">Stop Bits:</label>
+        <select id="stopbits">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+        </select>
+
+        <div class="options">
+            <label>
+                <input type="checkbox" id="use_u2x"> Usar Modo Double Speed (U2X0)?
+            </label>
+            <label>
+                <input type="checkbox" id="enable_rx" checked> Habilitar Receptor (RXEN0)?
+            </label>
+            <label>
+                <input type="checkbox" id="enable_tx" checked> Habilitar Transmissor (TXEN0)?
+            </label>
+            <hr> <label>
+                <input type="checkbox" id="enable_rxcie"> Habilitar Int. RX Complete (RXCIE0)?
+            </label>
+             <label>
+                <input type="checkbox" id="enable_txcie"> Habilitar Int. TX Complete (TXCIE0)?
+            </label>
+             <label>
+                <input type="checkbox" id="enable_udrie"> Habilitar Int. Data Reg. Empty (UDRIE0)?
+            </label>
+        </div>
+
+        <button id="calculateBtn">Calcular Registradores</button>
+    </div>
+
+    <div id="results">
+        <h2>Valores Calculados:</h2>
+        <pre id="output">Configure as opções acima e clique em "Calcular Registradores".</pre>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
